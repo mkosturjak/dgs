@@ -64,6 +64,7 @@ h1 em{font-style:normal;color:var(--acc)}
   <div class="row"><b>Vrijeme runde</b><div class="chips" data-k="dur"></div></div>
   <div class="row"><b>Slova<small>Rijetka: Ć, Dž, Đ, Lj, Nj</small></b><div class="chips" data-k="extra"></div></div>
   <div class="row"><b>Kategorije<small>za igru s mobitelima</small></b><div class="chips" data-k="cats"></div></div>
+  <div class="row"><b>Provjera odgovora<small>za igru s mobitelima</small></b><div class="chips" data-k="check"></div></div>
   <div class="row"><b>Novo slovo<small>u ručnoj igri</small></b><div class="chips" data-k="auto"></div></div>
   <div class="row"><b>Zvuk</b><div class="chips" data-k="sound"></div></div>
   <div><button class="btn main" id="bBack">← Natrag</button></div>
@@ -145,6 +146,7 @@ h1 em{font-style:normal;color:var(--acc)}
 .tb tfoot small{font-weight:500;color:#7a7fb0}.tb tfoot td,.tb tfoot th{font-weight:900;background:#f3eedf;text-align:right}.tb tfoot th{text-align:left}
 .tb tr.tot td{font-size:1.3em;color:var(--acc)}
 .tb .lead{background:#ffe2d8}
+.tb td.ok .p{color:#1a9a5c}.tb td.q{background:#fff3c4;font-weight:700}.tb td.q .h{font-weight:500;color:#7a6a2a}.tb td.q .p{color:var(--acc)}
 </style>
 <section id="board" class="scr">
   <div class="bh"><span class="big" id="bt">Glasanje</span><span id="bsub"></span></div>
@@ -154,6 +156,7 @@ h1 em{font-style:normal;color:var(--acc)}
 
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<script src="rjecnik.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -161,8 +164,8 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const BASE="A B C Č D E F G H I J K L M N O P R S Š T U V Z Ž".split(" "),EXTRA=["Ć","Dž","Đ","Lj","Nj"];
 const CATS=["Država","Grad","Selo","Rijeka","Planina","Ime","Životinja","Biljka","Predmet"];
 const OPT={dur:[[30,"30 s"],[45,"45 s"],[60,"1 min"],[90,"1:30"],[120,"2 min"],[180,"3 min"]],
- extra:[[false,"Osnovna (25)"],[true,"Sva (30)"]],cats:CATS.map(c=>[c,c]),auto:[[0,"Ručno"],[10,"Auto 10 s"],[20,"Auto 20 s"]],sound:[[true,"Uključen"],[false,"Isključen"]]};
-let S={dur:60,extra:false,auto:0,sound:true,cats:CATS.slice()};
+ extra:[[false,"Osnovna (25)"],[true,"Sva (30)"]],cats:CATS.map(c=>[c,c]),check:[["auto","Rječnik + glasanje"],["vote","Samo glasanje"],["dict","Samo rječnik"]],auto:[[0,"Ručno"],[10,"Auto 10 s"],[20,"Auto 20 s"]],sound:[[true,"Uključen"],[false,"Isključen"]]};
+let S={dur:60,extra:false,auto:0,sound:true,check:"auto",cats:CATS.slice()};
 try{Object.assign(S,JSON.parse(localStorage.getItem("dgs")||"{}"))}catch(e){}
 if(!Array.isArray(S.cats)||!S.cats.length)S.cats=CATS.slice();
 const save=()=>{try{localStorage.setItem("dgs",JSON.stringify(S))}catch(e){}};
@@ -247,7 +250,7 @@ function onMsg(c,d){
   const p=P.find(p=>p.conn===c);if(!p)return;
   if(d.t==="ans"&&["run","pause","collect"].includes(G.phase)&&d.round===G.round&&!p.done){
     const a={};for(const k of G.cats)if(d.ans&&typeof d.ans[k]==="string")a[k]=d.ans[k].slice(0,40);p.ans=a;
-    if(d.done&&G.phase!=="collect"){p.done=true;p.rank=G.doneN++;ding();renderPl();send(p,stateFor(p));
+    if(d.done&&G.phase!=="collect"){p.done=true;p.rank=G.doneN++;p.left=Math.max(0,G.phase==="run"?G.end-performance.now():G.rem);p.full=G.cats.filter(k=>(p.ans[k]||"").trim()).length>G.cats.length/2;ding();renderPl();send(p,stateFor(p));
       if(online().every(q=>q.done))collect("Svi su gotovi!")}}
   else if(d.t==="votes"&&G.phase==="vote"&&d.round===G.round&&!p.votes){
     p.votes={};for(const i of itemsFor(p))p.votes[i.key]=d.v&&typeof d.v[i.key]==="boolean"?d.v[i.key]:i.def;
@@ -259,7 +262,7 @@ function stateFor(p){
   switch(G.phase){
     case "lobby":return{t:"wait",msg:"Čekamo da domaćin pokrene igru…",players:P.map(q=>q.name),...base};
     case "reveal":return{t:"wait",msg:"Izvlačim slovo…",...base};
-    case "run":case "pause":return{t:"round",...base,cats:G.cats,left:G.phase==="run"?G.end-performance.now():G.rem,paused:G.phase==="pause",ans:p.ans,done:p.done,rank:p.rank};
+    case "run":case "pause":return{t:"round",...base,cats:G.cats,left:G.phase==="run"?G.end-performance.now():G.rem,paused:G.phase==="pause",ans:p.ans,done:p.done,rank:p.rank,leftS:p.done?Math.round(p.left/1000):null,full:p.full,bonus:p.done&&p.full?(1+.5*Math.min(1,p.left/(S.dur*1000))).toFixed(2):null};
     case "collect":return{t:"wait",msg:"Vrijeme! Skupljam odgovore…",flush:true,...base};
     case "vote":return{t:"vote",...base,cats:G.cats,items:itemsFor(p),voted:!!p.votes};
     case "results":return{t:"results",...base,me:p.last,total:p.total,board:board()};
@@ -270,7 +273,7 @@ function stateFor(p){
 function renderPl(){
   const lob=P.length?P.map(p=>`<span class="${p.online?"":"off"}">${esc(p.name)}</span>`).join(""):`<span class="off">još nitko…</span>`;
   $("#lpl").innerHTML=lob;
-  $("#gpl").innerHTML=G.mode==="dig"?P.map(p=>`<span class="${!p.online?"off":p.done?"ok":""}">${esc(p.name)}<i>${p.done?(p.rank+1)+".":"✎"}</i></span>`).join(""):"";
+  $("#gpl").innerHTML=G.mode==="dig"?P.map(p=>`<span class="${!p.online?"off":p.done?"ok":""}">${esc(p.name)}<i>${p.done?Math.round(p.left/1000)+" s"+(p.full?"":" ·"):"✎"}</i></span>`).join(""):"";
 }
 
 /* ---------- igra ---------- */
@@ -289,7 +292,7 @@ function ctl(list,focus){$("#ctl").innerHTML=list.map(([id,t,m])=>`<button class
 const runCtl=()=>G.mode==="dig"?ctl([["cPause","❚❚ Pauza"],["cEnd","Završi rundu"],["cMenu","Izbornik"]],"cPause")
   :ctl([["cPause","❚❚ Pauza"],["cStop","STOP!",1],["cSkip","Novo slovo"],["cMenu","Izbornik"]],"cPause");
 function nextLetter(){clearInterval(G.autoT);cancelAnimationFrame(G.raf);G.round++;G.letter=draw();G.phase="reveal";
-  G.cats=S.cats.slice();G.doneN=0;P.forEach(p=>{p.ans={};p.done=false;p.rank=null;p.votes=null});
+  G.cats=S.cats.slice();G.doneN=0;P.forEach(p=>{p.ans={};p.done=false;p.rank=null;p.left=0;p.full=false;p.votes=null});
   $("#rnd").textContent="runda "+G.round;renderUsed();renderPl();setRing(S.dur,1);$("#msg").textContent="izvlačim slovo…";
   G.mode==="dig"?ctl([["cMenu","Izbornik"]]):ctl([["cSkip","Preskoči"],["cMenu","Izbornik"]]);bcast();
   const L=$("#let"),all=pool();let n=0;L.className="spin";
@@ -322,13 +325,20 @@ $("#ctl").addEventListener("click",e=>{const id=e.target.closest(".btn")?.id;
   else if(id==="cSkip"||id==="cNext"){clearInterval(G.spin);nextLetter()}else if(id==="cMenu")toMenu();});
 
 /* ---------- digitalno: skupljanje, glasanje, bodovanje ---------- */
-const norm=s=>String(s).trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/đ/g,"d").replace(/\s+/g," ");
-const startsOk=s=>String(s).trim().normalize("NFC").toLowerCase().startsWith(G.letter.normalize("NFC").toLowerCase());
+const norm=s=>String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/đ/g,"d").replace(/[^a-z0-9 ]/g," ").replace(/\bsv\b/g,"sveti").replace(/\s+/g," ").trim();
+function letterCheck(t){const a=String(t).trim().normalize("NFC").toLowerCase(),L=G.letter.normalize("NFC").toLowerCase();
+  if(!a.startsWith(L))return norm(a)[0]===norm(L)[0]?"unsure":"wrong";
+  if(L.length===1&&/^(lj|nj|dž)/.test(a)&&"lnd".includes(L))return "unsure";return "ok"}
 function collect(msg){cancelAnimationFrame(G.raf);G.phase="collect";lastS=-1;buzzer();markUsed();$("#ring").classList.remove("warn");
   $("#msg").textContent=msg+" Skupljam odgovore…";ctl([]);bcast();G.colT=setTimeout(startVote,1500);}
-const itemsFor=p=>G.items.filter(i=>i.pid!==p.pid);
+const itemsFor=p=>G.items.filter(i=>i.pid!==p.pid&&i.st==="vote");
 function startVote(){G.phase="vote";G.items=[];
-  for(const c of G.cats)for(const p of P){const t=(p.ans[c]||"").trim();if(t)G.items.push({key:p.pid+"|"+c,pid:p.pid,name:p.name,cat:c,text:t,def:startsOk(t)})}
+  for(const c of G.cats)for(const p of P){const t=(p.ans[c]||"").trim();if(!t)continue;const lc=letterCheck(t),DG=window.DGS;let st,acc=false,hint=null;
+    const ex=lc==="ok"&&S.check!=="vote"&&DG?DG.exact(c,t,G.letter):null;
+    if(!ex&&lc!=="wrong"&&DG){try{hint=DG.near(c,t,G.letter)}catch(e){}}
+    if(lc==="wrong")st="wrong";else if(ex){st="dict";acc=true}else if(S.check==="dict")st="unknown";else st="vote";
+    G.items.push({key:p.pid+"|"+c,pid:p.pid,name:p.name,cat:c,text:t,st,acc,def:true,hint})}
+  if(!G.items.some(i=>i.st==="vote")){G.phase="vote";finishVote();show("board");$("#bctl .btn")&&$("#bctl .btn").focus();return}
   renderVote();show("board","#vEnd");bcast();checkVotes();}
 function checkVotes(){if(G.phase!=="vote")return;const v=online().filter(p=>itemsFor(p).length);if(v.every(p=>p.votes))finishVote();}
 function table(cellFn,foot){const fs=Math.max(1.6,Math.min(2.7-P.length*.1,30/(G.cats.length+4))).toFixed(2);$("#tb").style.setProperty("--fs",fs+"vmin");
@@ -336,14 +346,17 @@ function table(cellFn,foot){const fs=Math.max(1.6,Math.min(2.7-P.length*.1,30/(G
   <tbody>${G.cats.map(c=>`<tr><th>${esc(c)}</th>${P.map(p=>cellFn(p,c)).join("")}</tr>`).join("")}</tbody>${foot||""}`;}
 function renderVote(){if(G.phase!=="vote")return;
   const voters=online().filter(p=>itemsFor(p).length),done=voters.filter(p=>p.votes).length;
-  $("#bt").textContent="Glasanje";$("#bsub").textContent=`Runda ${G.round} · glasali ${done}/${voters.length} · ✗ većina = 0 bodova`;
-  $("#tb").innerHTML=table((p,c)=>`<td>${esc(p.ans[c]||"—")}</td>`);
+  const nv=G.items.filter(i=>i.st==="vote").length;
+  $("#bt").textContent="Glasanje";$("#bsub").textContent=`Runda ${G.round} · ${nv} ${nv===1?"odgovor":"odgovora"} za glasanje (?) · glasali ${done}/${voters.length}`;
+  const it=(p,c)=>G.items.find(i=>i.pid===p.pid&&i.cat===c);
+  $("#tb").innerHTML=table((p,c)=>{const i=it(p,c);if(!i)return"<td>—</td>";
+    return i.st==="dict"?`<td class="ok">${esc(i.text)}<span class="p">✓</span></td>`:i.st==="vote"?`<td class="q">${esc(i.text)}${i.hint?`<small class="h"> → ${esc(i.hint)}?</small>`:""}<span class="p">?</span></td>`
+      :`<td class="rej">${esc(i.text)}<span class="p">${i.st==="wrong"?"slovo":"✗"}</span></td>`});
   $("#bctl").innerHTML=`<button class="btn main" id="vEnd">Zaključi glasanje</button><button class="btn" id="vMenu">Izbornik</button>`;}
 function finishVote(){if(G.phase!=="vote")return;
-  for(const i of G.items){let y=0,n=0;for(const p of P){if(p.pid===i.pid||!p.votes||!(i.key in p.votes))continue;p.votes[i.key]?y++:n++}
+  for(const i of G.items.filter(i=>i.st==="vote")){let y=0,n=0;for(const p of P){if(p.pid===i.pid||!p.votes||!(i.key in p.votes))continue;p.votes[i.key]?y++:n++}
     i.acc=y+n?!(n>y):i.def;i.yes=y;i.no=n;}
-  const finishers=P.length;
-  P.forEach(p=>p.last={base:0,factor:p.rank==null?1:finishers>1?1.5-.5*p.rank/(finishers-1):1.5,cells:{}});
+    P.forEach(p=>p.last={base:0,factor:p.done&&p.full?1+.5*Math.min(1,p.left/(S.dur*1000)):1,secs:p.done?Math.round(p.left/1000):null,full:!!p.full,cells:{}});
   for(const c of G.cats){const acc=G.items.filter(i=>i.cat===c&&i.acc);
     for(const i of G.items.filter(i=>i.cat===c)){const L=P.find(p=>p.pid===i.pid).last;
       let pts=0;if(i.acc){const same=acc.filter(j=>norm(j.text)===norm(i.text)).length;pts=same>1?5:acc.length>1?10:20}
@@ -353,11 +366,11 @@ function finishVote(){if(G.phase!=="vote")return;
 function renderResults(final){
   const lead=Math.max(...P.map(p=>p.total));
   $("#bt").textContent=final?"Kraj igre":"Bodovi";
-  $("#bsub").textContent=final?`Pobjednik: ${board()[0]?.name||"—"} · ${G.round} rundi`:`Runda ${G.round} · isti odgovor 5 · jedini 10 · jedini odgovorio 20 · × brzina`;
+  $("#bsub").textContent=final?`Pobjednik: ${board()[0]?.name||"—"} · ${G.round} rundi`:`Runda ${G.round} · isti odgovor 5 · jedini 10 · jedini odgovorio 20 · brzina do +50 % uz više od pola ispunjenih${window.DGS?"":" · rječnik nije učitan"}`;
   const cell=(p,c)=>{const x=p.last&&p.last.cells[c];if(!x)return"<td>—</td>";
     return `<td class="${x.acc?"x"+x.pts:"rej"}">${esc(x.text)}<span class="p">${x.acc?x.pts:"0"}</span></td>`};
   const row=(lbl,f,cls)=>`<tr class="${cls||""}"><th>${lbl}</th>${P.map(p=>`<td class="${p.total===lead&&cls==="tot"?"lead":""}">${f(p)}</td>`).join("")}</tr>`;
-  $("#tb").innerHTML=table(cell,`<tfoot>${row("Runda",p=>!p.last?0:`<small>${p.last.base} × ${p.last.factor}${p.rank!=null?` (${p.rank+1}.)`:""} =</small> ${p.last.pts}`)}${row("Ukupno",p=>p.total,"tot")}</tfoot>`);
+  $("#tb").innerHTML=table(cell,`<tfoot>${row("Runda",p=>!p.last?0:`<small>${p.last.base} × ${p.last.factor}${p.last.secs!=null?` (${p.last.secs} s${p.last.full?"":", premalo"})`:""} =</small> ${p.last.pts}`)}${row("Ukupno",p=>p.total,"tot")}</tfoot>`);
   $("#bctl").innerHTML=final?`<button class="btn main" id="rAgain">Nova igra</button><button class="btn" id="vMenu">Izbornik</button>`
     :`<button class="btn main" id="rNext">Sljedeća runda</button><button class="btn" id="rEnd">Kraj igre</button><button class="btn" id="vMenu">Izbornik</button>`;
   const f=$("#bctl .btn");f&&f.focus();}

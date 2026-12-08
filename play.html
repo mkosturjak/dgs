@@ -60,6 +60,7 @@ input:focus{outline:none;border-color:var(--acc)}input:disabled{background:#eef0
 .top .t{font:900 40px/1 Rubik,sans-serif;font-variant-numeric:tabular-nums}.top .t.warn{color:var(--acc)}
 .top .s{font-size:14px;color:var(--mut)}
 .f{display:grid;gap:12px}.f label{display:block;font-size:24px;line-height:1;margin-bottom:4px}
+.sg{display:none;margin-top:6px;font:600 15px Rubik,sans-serif;background:#fff3c4;color:#5a4a10;border:0;border-radius:10px;padding:10px 12px;width:100%;text-align:left;cursor:pointer}.sg.on{display:block}.sg b{color:var(--blue)}
 .done{background:var(--ok);color:#fff;border-radius:12px;padding:12px 14px;font-weight:700;margin-bottom:12px}
 </style>
 <section id="round" class="scr">
@@ -97,6 +98,7 @@ input:focus{outline:none;border-color:var(--acc)}input:disabled{background:#eef0
 </section>
 
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<script src="rjecnik.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -151,12 +153,12 @@ function onState(d){if(!d||typeof d!=="object")return;S=d;
 
 function renderRound(d){
   if(d.round!==curRound||!$("#rF").children.length){curRound=d.round;sentDone=false;
-    $("#rF").innerHTML=d.cats.map((c,i)=>`<div><label class="hand" for="a${i}">${esc(c)}</label><input id="a${i}" data-c="${esc(c)}" maxlength="40" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="next"></div>`).join("");
+    $("#rF").innerHTML=d.cats.map((c,i)=>`<div><label class="hand" for="a${i}">${esc(c)}</label><input id="a${i}" data-c="${esc(c)}" maxlength="40" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="next"><button type="button" class="sg" id="s${i}"></button></div>`).join("");
     document.querySelectorAll("#rF input").forEach(el=>{el.value=(d.ans&&d.ans[el.dataset.c])||""});}
   $("#rL").textContent=d.letter;$("#rS").textContent=`runda ${d.round}${d.paused?" · pauza":""}`;
   const done=d.done||sentDone;
-  document.querySelectorAll("#rF input").forEach(el=>el.disabled=done||d.paused);
-  $("#rDone").innerHTML=done?`<div class="done">Predano${d.rank!=null?" — "+(d.rank+1)+". gotov":""}! Čekaj kraj runde.</div>`:"";
+  document.querySelectorAll("#rF input").forEach(el=>el.disabled=done||d.paused);if(done||d.paused)document.querySelectorAll("#rF .sg").forEach(b=>b.classList.remove("on"));
+  $("#rDone").innerHTML=done?`<div class="done">Predano${d.leftS!=null?` s ${d.leftS} s do kraja`:""}!${d.full===false?" Manje od pola je ispunjeno, pa nema bonusa za brzinu.":(d.bonus?` Bonus za brzinu ×${d.bonus}.`:"")} Čekaj kraj runde.</div>`:"";
   $("#bDone").disabled=done||d.paused;$("#bDone").textContent="Gotov!";armed=false;
   endAt=Date.now()+Math.max(0,d.left);clearInterval(tickT);const t=()=>{const s=Math.max(0,Math.ceil((endAt-Date.now())/1000));
     $("#rT").textContent=s>=60?`${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`:s;$("#rT").classList.toggle("warn",s<=10);
@@ -165,10 +167,19 @@ function renderRound(d){
   if(!$("#round").classList.contains("on")){show("round");const f=$("#rF input:not(:disabled)");f&&setTimeout(()=>f.focus(),50)}}
 function collectAns(){const a={};document.querySelectorAll("#rF input").forEach(el=>a[el.dataset.c]=el.value.trim());return a}
 function sendAns(done){if(!S||(S.t!=="round"&&!S.flush))return;tx({t:"ans",round:curRound,ans:collectAns(),done})}
-let deb=0;$("#rF").addEventListener("input",()=>{clearTimeout(deb);deb=setTimeout(()=>sendAns(false),350)});
+let deb=0,sdeb=0;
+function hintFor(el){const b=el.nextElementSibling;if(!b)return;let s=null;
+  try{if(window.DGS&&S&&S.letter&&!el.disabled)s=DGS.suggest(el.dataset.c,el.value,S.letter)}catch(e){}
+  if(s){b.dataset.v=s;b.innerHTML=`Jesi li mislio <b>${esc(s)}</b>? Dodirni za ispravak`;b.classList.add("on")}else{b.classList.remove("on");b.dataset.v=""}}
+$("#rF").addEventListener("input",e=>{clearTimeout(deb);deb=setTimeout(()=>sendAns(false),350);
+  const el=e.target;if(el.tagName==="INPUT"){el.nextElementSibling.classList.remove("on");clearTimeout(sdeb);sdeb=setTimeout(()=>hintFor(el),600)}});
+$("#rF").addEventListener("focusout",e=>{if(e.target.tagName==="INPUT")hintFor(e.target)});
+$("#rF").addEventListener("click",e=>{const b=e.target.closest(".sg");if(!b||!b.dataset.v)return;const el=b.previousElementSibling;
+  if(el.disabled)return;el.value=b.dataset.v;b.classList.remove("on");sendAns(false)});
 $("#rF").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();const all=[...document.querySelectorAll("#rF input")],i=all.indexOf(e.target);all[i+1]?all[i+1].focus():e.target.blur()}});
 let armed=false,armT=0;
-$("#bDone").onclick=()=>{if(!armed){armed=true;$("#bDone").textContent="Sigurno? Dodirni opet";clearTimeout(armT);armT=setTimeout(()=>{armed=false;$("#bDone").textContent="Gotov!"},3000);return}
+$("#bDone").onclick=()=>{if(!armed){armed=true;const ins=[...document.querySelectorAll("#rF input")],full=ins.filter(el=>el.value.trim()).length>ins.length/2;
+  $("#bDone").textContent=full?"Sigurno? Dodirni opet":"Manje od pola ispunjeno, bez bonusa. Dodirni opet";clearTimeout(armT);armT=setTimeout(()=>{armed=false;$("#bDone").textContent="Gotov!"},3000);return}
   armed=false;sentDone=true;sendAns(true);document.querySelectorAll("#rF input").forEach(el=>el.disabled=true);$("#bDone").disabled=true;$("#bDone").textContent="Predano";
   $("#rDone").innerHTML='<div class="done">Predano! Čekaj kraj runde.</div>';};
 
@@ -177,7 +188,7 @@ function renderVote(d){clearInterval(tickT);$("#vL").textContent=d.letter;
   if(voteRound!==d.round){voteRound=d.round;votes={};d.items.forEach(i=>votes[i.key]=i.def)}
   if(!d.items.length){$("#vList").innerHTML='<p class="mut">Nema tuđih odgovora za glasanje.</p>'}
   else $("#vList").innerHTML=d.cats.map(c=>{const it=d.items.filter(i=>i.cat===c);if(!it.length)return"";
-    return `<div class="vc hand">${esc(c)}</div>`+it.map(i=>`<div class="vi ${votes[i.key]?"":"no"}" data-k="${esc(i.key)}"><div class="tx"><b>${esc(i.text)}</b><small>${esc(i.name)}</small></div>
+    return `<div class="vc hand">${esc(c)}</div>`+it.map(i=>`<div class="vi ${votes[i.key]?"":"no"}" data-k="${esc(i.key)}"><div class="tx"><b>${esc(i.text)}</b><small>${esc(i.name)}${i.hint?` · možda „${esc(i.hint)}”`:""}</small></div>
       <button class="y ${votes[i.key]?"on":""}" aria-label="Priznajem">✓</button><button class="n ${votes[i.key]?"":"on"}" aria-label="Ne priznajem">✗</button></div>`).join("")}).join("");
   $("#bVote").disabled=false;$("#bVote").textContent=d.items.length?"Pošalji glasove":"Nastavi";
   if(!$("#vote").classList.contains("on"))show("vote");}
@@ -189,7 +200,7 @@ function renderRes(d,final){clearInterval(tickT);$("#resH").textContent=final?"K
   const m=d.me;
   $("#resMe").innerHTML=final?`<div class="me"><div class="hand" style="font-size:30px">Pobjednik</div><div class="pts">${esc(d.board[0]?.name||"—")}</div></div>`
     :!m?`<div class="me">Nisi igrao ovu rundu.</div>`
-    :`<div class="me"><div class="pts">+${m.pts}</div><div>${m.base} bodova × ${m.factor} za brzinu · ukupno ${d.total}</div></div>`+
+    :`<div class="me"><div class="pts">+${m.pts}</div><div>${m.base} bodova × ${m.factor} ${m.secs==null?"(nisi stisnuo Gotov)":m.full?`(gotov ${m.secs} s prije kraja)`:"(manje od pola ispunjeno)"} · ukupno ${d.total}</div></div>`+
      Object.entries(m.cells).map(([c,x])=>`<div class="br ${x.acc?"":"rej"}"><span><b>${esc(c)}:</b> ${esc(x.text)}</span><span>${x.acc?x.pts:"✗ 0"}</span></div>`).join("");
   $("#resLb").innerHTML=(d.board||[]).map((b,i)=>`<div><i>${i+1}.</i><span>${esc(b.name)}</span>${final?"":`<small>+${b.last}</small>`}<b>${b.total}</b></div>`).join("")+
     (final?"":'<p class="mut" style="text-align:center">Sljedeća runda kreće s TV-a.</p>');
