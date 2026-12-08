@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Država, grad, selo – igrač</title>
+<meta name="claude:search" content="Mobilni kontroler za igru Država, grad, selo: igrač upisuje ime, dobiva slovo i tajmer s TV-a, upisuje odgovore po kategorijama, glasa o tuđim odgovorima i vidi bodove. Papir s kockicama na tamnoj podlozi.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;900&family=Caveat:wght@700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: brzo, palcem, bez razmišljanja
+   IDEA: istrgnuti list bilježnice u ruci igrača
+   PICTURE: slovo i tajmer zalijepljeni na vrh, ispod kockice s poljima
+   COLOUR and TYPE: tinta #191c45, papir #fbf8ef, rajčica #ff5a36; Rubik + Caveat
+   LAYOUT: jedan stupac, sticky zaglavlje, veliki gumb na dnu */
+:root{color-scheme:dark;--bg:#191c45;--ink:#fbf8ef;--paper:#fbf8ef;--blue:#2a2f7a;--acc:#ff5a36;--ok:#1a9a5c;--mut:#a9acd6;--grid:#dfe7f2}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.4 Rubik,system-ui,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);min-height:100vh}
+.scr{display:none;padding:18px 16px 110px;max-width:560px;margin:0 auto}.scr.on{display:block}
+h1{font:900 34px/1.05 Rubik,system-ui,sans-serif;margin:8px 0 16px}h1 em{font-style:normal;color:var(--acc)}
+.hand{font-family:Caveat,cursive;font-weight:700}
+.btn{font:700 18px/1 Rubik,sans-serif;border:0;border-radius:14px;padding:16px 20px;min-height:52px;background:#ffffff1c;color:var(--ink);cursor:pointer}
+.btn.main{background:var(--acc);color:#fff;width:100%}.btn:disabled{opacity:.45}
+.btn:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input{font:600 18px Rubik,sans-serif;width:100%;padding:13px 14px;border-radius:10px;border:2px solid #c9d3e6;background:#fff;color:var(--blue)}
+input:focus{outline:none;border-color:var(--acc)}input:disabled{background:#eef0f6;color:#7a7fb0}
+.paper{background:var(--paper);color:var(--blue);border-radius:14px;padding:16px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:22px 22px;box-shadow:0 6px 0 #0004}
+.mut{color:var(--mut)}.dock{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 30%)}
+.dock .btn{display:block;max-width:528px;margin:0 auto}
+#status{position:fixed;top:0;left:0;right:0;background:var(--acc);color:#fff;text-align:center;font-weight:700;font-size:14px;padding:6px;display:none;z-index:9}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="status"></div>
+
+<section id="join" class="scr on">
+  <h1>Država, grad, <em>selo</em></h1>
+  <div class="paper" style="display:grid;gap:12px">
+    <label class="hand" for="nm" style="font-size:26px">Tvoje ime</label>
+    <input id="nm" maxlength="16" autocomplete="nickname" placeholder="npr. Ana">
+    <label class="hand" for="cd" style="font-size:26px">Kod igre s TV-a</label>
+    <input id="cd" maxlength="5" autocapitalize="characters" placeholder="ABCDE" style="text-transform:uppercase;letter-spacing:.2em">
+  </div>
+  <p class="mut" id="jmsg">Skeniraj QR kod na TV-u ili upiši kod.</p>
+  <div class="dock"><button class="btn main" id="bJoin">Uđi u igru</button></div>
+</section>
+
+<style>
+.wait{display:grid;place-items:center;text-align:center;min-height:60vh;gap:14px}
+.wait .big{font:900 28px/1.15 Rubik,sans-serif}
+.wait .who{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.wait .who span{background:#ffffff1c;border-radius:20px;padding:6px 14px}
+.dots::after{content:"…";animation:d 1.2s steps(3) infinite}@keyframes d{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+</style>
+<section id="wait" class="scr"><div class="wait"><div class="hand" style="font-size:30px" id="wme"></div><div class="big" id="wmsg"></div><div class="who" id="who"></div></div></section>
+
+<style>
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:14px;background:var(--bg);padding:10px 0 12px;margin-top:-8px}
+.top .L{font:900 64px/1 Rubik,sans-serif;background:var(--paper);color:var(--blue);border-radius:12px;min-width:84px;text-align:center;padding:6px 10px;transform:rotate(-2deg)}
+.top .t{font:900 40px/1 Rubik,sans-serif;font-variant-numeric:tabular-nums}.top .t.warn{color:var(--acc)}
+.top .s{font-size:14px;color:var(--mut)}
+.f{display:grid;gap:12px}.f label{display:block;font-size:24px;line-height:1;margin-bottom:4px}
+.done{background:var(--ok);color:#fff;border-radius:12px;padding:12px 14px;font-weight:700;margin-bottom:12px}
+</style>
+<section id="round" class="scr">
+  <div class="top"><div class="L" id="rL">?</div><div><div class="t" id="rT">60</div><div class="s" id="rS">runda 1</div></div></div>
+  <div id="rDone"></div>
+  <div class="paper f" id="rF"></div>
+  <div class="dock"><button class="btn main" id="bDone">Gotov!</button></div>
+</section>
+
+<style>
+.vc{margin:14px 0 6px;font-size:28px;line-height:1}
+.vi{display:flex;align-items:center;gap:10px;background:#fff;color:var(--blue);border-radius:12px;padding:8px 8px 8px 14px;margin-bottom:8px}
+.vi .tx{flex:1}.vi .tx b{display:block;font-size:19px}.vi .tx small{color:#7a7fb0}
+.vi button{width:52px;height:48px;border-radius:10px;border:2px solid #d5dae8;background:#f4f6fb;font:900 22px Rubik;color:#9aa0c0;cursor:pointer}
+.vi button.on.y{background:var(--ok);border-color:var(--ok);color:#fff}.vi button.on.n{background:var(--acc);border-color:var(--acc);color:#fff}
+.vi.no{opacity:.7}.vi.no .tx b{text-decoration:line-through}
+</style>
+<section id="vote" class="scr">
+  <h1 style="font-size:28px">Priznaješ li odgovore? <span id="vL" style="color:var(--acc)"></span></h1>
+  <p class="mut">✓ priznajem, ✗ ne priznajem. Ako više igrača kaže ✗, odgovor nosi 0 bodova.</p>
+  <div id="vList"></div>
+  <div class="dock"><button class="btn main" id="bVote">Pošalji glasove</button></div>
+</section>
+
+<style>
+.me{text-align:center;padding:18px}.me .pts{font:900 64px/1 Rubik,sans-serif;color:var(--acc)}
+.br{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--grid)}.br.rej span:first-child{text-decoration:line-through;color:#9aa0c0}
+.lb{margin-top:16px;display:grid;gap:8px}.lb div{display:flex;gap:12px;align-items:center;background:#ffffff14;border-radius:12px;padding:12px 14px;font-weight:700}
+.lb div:first-child{background:var(--acc)}.lb i{font-style:normal;width:26px;opacity:.8}.lb span{flex:1}.lb small{opacity:.75;font-weight:500}
+</style>
+<section id="res" class="scr">
+  <h1 id="resH">Bodovi</h1>
+  <div class="paper" id="resMe"></div>
+  <div class="lb" id="resLb"></div>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const LS={get(k,d){try{return localStorage.getItem(k)??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let pid="";try{pid=sessionStorage.getItem("dgs_pid")||""}catch(e){}
+if(!pid){pid="p"+Math.random().toString(36).slice(2,10)+Date.now().toString(36);try{sessionStorage.setItem("dgs_pid",pid)}catch(e){}}
+const q=new URLSearchParams(location.search);
+$("#nm").value=LS.get("dgs_name","");$("#cd").value=(q.get("c")||LS.get("dgs_code","")).toUpperCase();
+function show(id){document.querySelectorAll(".scr").forEach(s=>s.classList.toggle("on",s.id===id));scrollTo(0,0)}
+function status(t){const s=$("#status");s.textContent=t||"";s.style.display=t?"block":"none"}
+let wl=null;async function wake(){try{wl=await navigator.wakeLock?.request("screen")}catch(e){}}
+
+/* ---------- veza ---------- */
+let peer=null,conn=null,code="",name="",joined=false,retryT=0;
+$("#bJoin").onclick=()=>{
+  name=$("#nm").value.trim().slice(0,16);code=$("#cd").value.trim().toUpperCase();
+  if(!name){$("#jmsg").textContent="Upiši ime.";$("#nm").focus();return}
+  if(code.length<5){$("#jmsg").textContent="Upiši kod od 5 znakova s TV-a.";$("#cd").focus();return}
+  if(!window.Peer){$("#jmsg").textContent="Ne mogu učitati biblioteku za povezivanje — provjeri internet.";return}
+  LS.set("dgs_name",name);LS.set("dgs_code",code);joined=true;wake();
+  $("#wme").textContent=name;$("#wmsg").innerHTML='Spajam se na TV<span class="dots"></span>';$("#who").innerHTML="";show("wait");connect();};
+function connect(){
+  clearTimeout(retryT);
+  const go=()=>{try{conn&&conn.close()}catch(e){}
+    conn=peer.connect("dgs-"+code,{reliable:true});
+    const c=conn;let opened=false;
+    c.on("open",()=>{opened=true;status("");c.send({t:"hello",pid,name})});
+    c.on("data",d=>{if(c===conn)onState(d)});
+    c.on("close",()=>{if(c===conn)lost()});
+    c.on("error",()=>{if(c===conn)lost()});
+    setTimeout(()=>{if(!opened&&c===conn)lost()},8000);};
+  if(peer&&!peer.destroyed&&peer.open)go();
+  else{try{peer&&peer.destroy()}catch(e){}peer=new Peer({debug:0});peer.on("open",go);
+    peer.on("error",e=>{if(e.type==="peer-unavailable"){status("TV s kodom "+code+" nije pronađen. Provjeri kod.");retryT=setTimeout(connect,4000)}else lost()});
+    peer.on("disconnected",()=>{try{peer.reconnect()}catch(e){}});}
+}
+function lost(){if(!joined)return;status("Veza prekinuta — spajam ponovno…");clearTimeout(retryT);retryT=setTimeout(connect,2000)}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&joined){wake();if(!conn||!conn.open)connect()}});
+const tx=m=>{try{conn&&conn.open&&conn.send(m)}catch(e){}};
+
+/* ---------- stanja s TV-a ---------- */
+let S=null,curRound=0,endAt=0,tickT=0,sentDone=false,votes={},voteRound=0;
+function onState(d){if(!d||typeof d!=="object")return;S=d;
+  if(d.t==="wait"){if(d.flush)sendAns(false);clearInterval(tickT);
+    $("#wme").textContent=d.name||name;$("#wmsg").textContent=d.msg||"";
+    $("#who").innerHTML=(d.players||[]).map(n=>`<span>${esc(n)}</span>`).join("");show("wait")}
+  else if(d.t==="round")renderRound(d);
+  else if(d.t==="vote")renderVote(d);
+  else if(d.t==="results")renderRes(d,false);
+  else if(d.t==="end")renderRes(d,true);}
+
+function renderRound(d){
+  if(d.round!==curRound||!$("#rF").children.length){curRound=d.round;sentDone=false;
+    $("#rF").innerHTML=d.cats.map((c,i)=>`<div><label class="hand" for="a${i}">${esc(c)}</label><input id="a${i}" data-c="${esc(c)}" maxlength="40" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="next"></div>`).join("");
+    document.querySelectorAll("#rF input").forEach(el=>{el.value=(d.ans&&d.ans[el.dataset.c])||""});}
+  $("#rL").textContent=d.letter;$("#rS").textContent=`runda ${d.round}${d.paused?" · pauza":""}`;
+  const done=d.done||sentDone;
+  document.querySelectorAll("#rF input").forEach(el=>el.disabled=done||d.paused);
+  $("#rDone").innerHTML=done?`<div class="done">Predano${d.rank!=null?" — "+(d.rank+1)+". gotov":""}! Čekaj kraj runde.</div>`:"";
+  $("#bDone").disabled=done||d.paused;$("#bDone").textContent="Gotov!";armed=false;
+  endAt=Date.now()+Math.max(0,d.left);clearInterval(tickT);const t=()=>{const s=Math.max(0,Math.ceil((endAt-Date.now())/1000));
+    $("#rT").textContent=s>=60?`${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`:s;$("#rT").classList.toggle("warn",s<=10);
+    if(s<=0){clearInterval(tickT);sendAns(false)}};
+  t();if(!d.paused)tickT=setInterval(t,250);
+  if(!$("#round").classList.contains("on")){show("round");const f=$("#rF input:not(:disabled)");f&&setTimeout(()=>f.focus(),50)}}
+function collectAns(){const a={};document.querySelectorAll("#rF input").forEach(el=>a[el.dataset.c]=el.value.trim());return a}
+function sendAns(done){if(!S||(S.t!=="round"&&!S.flush))return;tx({t:"ans",round:curRound,ans:collectAns(),done})}
+let deb=0;$("#rF").addEventListener("input",()=>{clearTimeout(deb);deb=setTimeout(()=>sendAns(false),350)});
+$("#rF").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();const all=[...document.querySelectorAll("#rF input")],i=all.indexOf(e.target);all[i+1]?all[i+1].focus():e.target.blur()}});
+let armed=false,armT=0;
+$("#bDone").onclick=()=>{if(!armed){armed=true;$("#bDone").textContent="Sigurno? Dodirni opet";clearTimeout(armT);armT=setTimeout(()=>{armed=false;$("#bDone").textContent="Gotov!"},3000);return}
+  armed=false;sentDone=true;sendAns(true);document.querySelectorAll("#rF input").forEach(el=>el.disabled=true);$("#bDone").disabled=true;$("#bDone").textContent="Predano";
+  $("#rDone").innerHTML='<div class="done">Predano! Čekaj kraj runde.</div>';};
+
+function renderVote(d){clearInterval(tickT);$("#vL").textContent=d.letter;
+  if(d.voted){$("#wme").textContent=name;$("#wmsg").textContent="Glas poslan. Čekamo ostale…";$("#who").innerHTML="";show("wait");return}
+  if(voteRound!==d.round){voteRound=d.round;votes={};d.items.forEach(i=>votes[i.key]=i.def)}
+  if(!d.items.length){$("#vList").innerHTML='<p class="mut">Nema tuđih odgovora za glasanje.</p>'}
+  else $("#vList").innerHTML=d.cats.map(c=>{const it=d.items.filter(i=>i.cat===c);if(!it.length)return"";
+    return `<div class="vc hand">${esc(c)}</div>`+it.map(i=>`<div class="vi ${votes[i.key]?"":"no"}" data-k="${esc(i.key)}"><div class="tx"><b>${esc(i.text)}</b><small>${esc(i.name)}</small></div>
+      <button class="y ${votes[i.key]?"on":""}" aria-label="Priznajem">✓</button><button class="n ${votes[i.key]?"":"on"}" aria-label="Ne priznajem">✗</button></div>`).join("")}).join("");
+  $("#bVote").disabled=false;$("#bVote").textContent=d.items.length?"Pošalji glasove":"Nastavi";
+  if(!$("#vote").classList.contains("on"))show("vote");}
+$("#vList").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const r=b.closest(".vi"),k=r.dataset.k,y=b.classList.contains("y");
+  votes[k]=y;r.classList.toggle("no",!y);r.querySelector(".y").classList.toggle("on",y);r.querySelector(".n").classList.toggle("on",!y)});
+$("#bVote").onclick=()=>{$("#bVote").disabled=true;tx({t:"votes",round:voteRound,v:votes})};
+
+function renderRes(d,final){clearInterval(tickT);$("#resH").textContent=final?"Kraj igre":`Runda ${d.round}`;
+  const m=d.me;
+  $("#resMe").innerHTML=final?`<div class="me"><div class="hand" style="font-size:30px">Pobjednik</div><div class="pts">${esc(d.board[0]?.name||"—")}</div></div>`
+    :!m?`<div class="me">Nisi igrao ovu rundu.</div>`
+    :`<div class="me"><div class="pts">+${m.pts}</div><div>${m.base} bodova × ${m.factor} za brzinu · ukupno ${d.total}</div></div>`+
+     Object.entries(m.cells).map(([c,x])=>`<div class="br ${x.acc?"":"rej"}"><span><b>${esc(c)}:</b> ${esc(x.text)}</span><span>${x.acc?x.pts:"✗ 0"}</span></div>`).join("");
+  $("#resLb").innerHTML=(d.board||[]).map((b,i)=>`<div><i>${i+1}.</i><span>${esc(b.name)}</span>${final?"":`<small>+${b.last}</small>`}<b>${b.total}</b></div>`).join("")+
+    (final?"":'<p class="mut" style="text-align:center">Sljedeća runda kreće s TV-a.</p>');
+  show("res");}
+
+if(q.get("c")&&$("#nm").value){$("#bJoin").focus()}
+}
+</script>
+</body>
+</html>
