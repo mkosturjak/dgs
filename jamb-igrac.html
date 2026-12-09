@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Jamb – igrač</title>
+<meta name="claude:search" content="Mobilni kontroler za Jamb na TV-u: igrač baca šest kockica, dodirom ih zadržava, najavljuje i upisuje bodove u svoju tablicu sa stupcima dolje, gore, slobodno, najava i ručno. Kockice od bjelokosti i papirnata tablica na tamnoj podlozi.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;900&family=Caveat:wght@700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: brzo, palcem, napeto
+   IDEA: kockice u šaci i blok za Jamb na koljenu
+   PICTURE: red od šest kockica iznad tablice
+   COLOUR and TYPE: tinta #191c45, papir #fbf8ef, rajčica #ff5a36; Rubik + Caveat
+   LAYOUT: jedan stupac; kockice i gumb gore, tablica ispod */
+:root{color-scheme:dark;--bg:#191c45;--ink:#fbf8ef;--paper:#fbf8ef;--blue:#2a2f7a;--acc:#ff5a36;--ok:#1a9a5c;--mut:#a9acd6;--grid:#dfe7f2}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.4 Rubik,system-ui,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);min-height:100vh}
+.scr{display:none;padding:14px 12px 40px;max-width:560px;margin:0 auto}.scr.on{display:block}
+h1{font:900 34px/1.05 Rubik,system-ui,sans-serif;margin:8px 0 16px}h1 em{font-style:normal;color:var(--acc)}
+.hand{font-family:Caveat,cursive;font-weight:700}
+.btn{font:700 18px/1 Rubik,system-ui,sans-serif;border:0;border-radius:14px;padding:16px 20px;min-height:52px;background:#ffffff1c;color:var(--ink);cursor:pointer;width:100%}
+.btn.main{background:var(--acc);color:#fff}.btn:disabled{opacity:.4}
+input{font:600 18px Rubik,system-ui,sans-serif;width:100%;padding:13px 14px;border-radius:10px;border:2px solid #c9d3e6;background:#fff;color:var(--blue)}
+input:focus{outline:none;border-color:var(--blue)}
+.paper{background:var(--paper);color:var(--blue);border-radius:14px;padding:14px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:22px 22px;box-shadow:0 6px 0 #0004}
+.mut{color:var(--mut)}
+#status{position:fixed;top:0;left:0;right:0;background:var(--acc);color:#fff;text-align:center;font-weight:700;font-size:14px;padding:6px;display:none;z-index:9}
+.die{width:100%;aspect-ratio:1;border-radius:22%;border:0;background:linear-gradient(145deg,#fffdf6,#e9e2cf);box-shadow:inset 0 -4px 0 #d3c9ad,0 5px 8px #0007;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:16%;gap:4%;transition:transform .2s;cursor:pointer}
+.die i{border-radius:50%}.die i.on{background:radial-gradient(circle at 35% 35%,#3a3f8a,#14173d)}
+.die.held{transform:translateY(-8px);box-shadow:inset 0 -4px 0 #d3c9ad,0 0 0 3px var(--acc),0 10px 10px #0008}.die.blank i.on{background:#cfc6ad}
+.die.roll{animation:roll .4s ease-out}@keyframes roll{0%{transform:rotate(-180deg) scale(.6)}100%{transform:none}}
+.js{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums;background:#fffdf7}
+.js th,.js td{border:1px solid #c9d3e6;padding:0 4px;text-align:center;height:36px}
+.js thead th{background:#ece6d4;font-weight:900;font-size:14px}.js tbody th{text-align:left;font-weight:700;color:#5a5f9a;width:20%;font-size:14px}
+.js td.f{font-weight:700}.js td.can{background:#fff3c4;color:#a0702a;cursor:pointer}.js td.can.arm{background:var(--acc);color:#fff;font-weight:900;font-size:12px}
+.js td.nann{background:#f1ecff;cursor:pointer}.js td.nann.arm{background:#6b5bd6;color:#fff;font-size:12px;font-weight:700}.js td.ann{background:#ffe2d8;color:var(--acc);font-weight:900;font-size:12px}
+.js tr.sum td,.js tr.sum th{background:#f3eedf;font-weight:900;color:#5a5f9a;height:30px}.js tr.sum b{color:#1a9a5c}
+.js tfoot td,.js tfoot th{background:#2a2f7a;color:#fff;font-weight:900;text-align:center;height:38px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="status"></div>
+
+<section id="join" class="scr on">
+  <h1>Jamb <em>⚀⚄</em></h1>
+  <div class="paper" style="display:grid;gap:12px">
+    <label class="hand" for="nm" style="font-size:26px">Tvoje ime</label>
+    <input id="nm" maxlength="16" autocomplete="nickname" placeholder="npr. Ana">
+    <label class="hand" for="cd" style="font-size:26px">Kod igre s TV-a</label>
+    <input id="cd" maxlength="5" autocapitalize="characters" placeholder="ABCDE" style="text-transform:uppercase;letter-spacing:.2em">
+  </div>
+  <p class="mut" id="jmsg">Skeniraj QR kod na TV-u ili upiši kod.</p>
+  <button class="btn main" id="bJoin">Uđi u igru</button>
+</section>
+
+<style>
+.wait{display:grid;place-items:center;text-align:center;min-height:60vh;gap:14px}
+.wait .big{font:900 26px/1.2 Rubik,system-ui,sans-serif}
+.wait .who{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.wait .who span{background:#ffffff1c;border-radius:20px;padding:6px 14px}
+</style>
+<section id="wait" class="scr"><div class="wait"><div class="hand" style="font-size:30px" id="wme"></div><div class="big" id="wmsg"></div><div class="who" id="who"></div></div></section>
+
+<style>
+.bar{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px}
+.bar b{font:900 24px/1.1 Rubik,system-ui,sans-serif}.bar b.me{color:var(--acc)}.bar span{color:var(--mut);font-size:14px;white-space:nowrap}
+.dice{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;padding:14px 10px 12px;border-radius:16px;background:#0d0f2b77;box-shadow:inset 0 3px 10px #0008;margin-bottom:10px}
+.hint{font-size:14px;color:var(--mut);margin:8px 2px 12px;min-height:20px}.hint em{font-style:normal;color:var(--acc);font-weight:700}
+.lb{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}.lb span{background:#ffffff14;border-radius:20px;padding:6px 12px;font-size:14px}.lb span.cur{background:var(--acc)}
+</style>
+<section id="play" class="scr">
+  <div class="bar"><b id="turn">—</b><span id="tot"></span></div>
+  <div class="dice" id="dice"></div>
+  <button class="btn main" id="bRoll">Baci kockice</button>
+  <div class="hint" id="hint"></div>
+  <div class="paper" style="padding:8px"><div id="sheet"></div></div>
+  <div class="lb" id="lb"></div>
+</section>
+
+<style>
+#end .row{display:flex;gap:12px;background:#ffffff14;border-radius:12px;padding:12px 14px;font-weight:700;margin-bottom:8px}#end .row:first-child{background:var(--acc)}#end .row span{flex:1}
+</style>
+<section id="end" class="scr"><h1>Kraj igre</h1><div id="final"></div><p class="mut">Nova igra kreće s TV-a.</p></section>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<script src="jamb-pravila.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s),J=window.JAMB,esc=J.esc;
+const LS={get(k,d){try{return localStorage.getItem(k)??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let pid="";try{pid=sessionStorage.getItem("jamb_pid")||""}catch(e){}
+if(!pid){pid="p"+Math.random().toString(36).slice(2,10)+Date.now().toString(36);try{sessionStorage.setItem("jamb_pid",pid)}catch(e){}}
+const q=new URLSearchParams(location.search);
+$("#nm").value=LS.get("dgs_name","");$("#cd").value=(q.get("c")||"").toUpperCase();
+function show(id){if(!$("#"+id).classList.contains("on")){document.querySelectorAll(".scr").forEach(s=>s.classList.toggle("on",s.id===id));scrollTo(0,0)}}
+function status(t){const s=$("#status");s.textContent=t||"";s.style.display=t?"block":"none"}
+let wl=null;async function wake(){try{wl=await navigator.wakeLock?.request("screen")}catch(e){}}
+const buzz=()=>{try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}};
+
+/* ---------- veza ---------- */
+let peer=null,conn=null,code="",name="",joined=false,retryT=0;
+$("#bJoin").onclick=()=>{
+  name=$("#nm").value.trim().slice(0,16);code=$("#cd").value.trim().toUpperCase();
+  if(!name){$("#jmsg").textContent="Upiši ime.";$("#nm").focus();return}
+  if(code.length<5){$("#jmsg").textContent="Upiši kod od 5 znakova s TV-a.";$("#cd").focus();return}
+  if(!window.Peer){$("#jmsg").textContent="Ne mogu učitati biblioteku za povezivanje — provjeri internet.";return}
+  LS.set("dgs_name",name);joined=true;wake();
+  $("#wme").textContent=name;$("#wmsg").textContent="Spajam se na TV…";$("#who").innerHTML="";show("wait");connect();};
+function connect(){clearTimeout(retryT);
+  const go=()=>{try{conn&&conn.close()}catch(e){}
+    conn=peer.connect("jamb-"+code,{reliable:true});const c=conn;let opened=false;
+    c.on("open",()=>{opened=true;status("");c.send({t:"hello",pid,name})});
+    c.on("data",d=>{if(c===conn)onState(d)});c.on("close",()=>{if(c===conn)lost()});c.on("error",()=>{if(c===conn)lost()});
+    setTimeout(()=>{if(!opened&&c===conn)lost()},8000)};
+  if(peer&&!peer.destroyed&&peer.open)go();
+  else{try{peer&&peer.destroy()}catch(e){}peer=new Peer({debug:0});peer.on("open",go);
+    peer.on("error",e=>{if(e.type==="peer-unavailable"){status("TV s kodom "+code+" nije pronađen. Provjeri kod.");retryT=setTimeout(connect,4000)}else lost()});
+    peer.on("disconnected",()=>{try{peer.reconnect()}catch(e){}})}}
+function lost(){if(!joined)return;status("Veza prekinuta — spajam ponovno…");clearTimeout(retryT);retryT=setTimeout(connect,2000)}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&joined){wake();if(!conn||!conn.open)connect()}});
+const tx=m=>{try{conn&&conn.open&&conn.send(m)}catch(e){}};
+
+/* ---------- igra ---------- */
+let S=null,armed=null,armT=0,lastRoll=-1,lastTurn=-1;
+function onState(d){if(!d||typeof d!=="object")return;
+  if(d.t==="full"){joined=false;$("#wmsg").textContent=d.msg;show("wait");return}
+  S=d;
+  if(d.t==="lobby"){$("#wme").textContent=name;$("#wmsg").textContent="Čekamo da domaćin pokrene igru…";
+    $("#who").innerHTML=d.players.map(p=>`<span>${esc(p.name)}</span>`).join("");show("wait");return}
+  if(d.t==="end"){const b=[...d.players].sort((a,b)=>b.total-a.total);
+    $("#final").innerHTML=b.map((p,i)=>`<div class="row"><i>${i+1}.</i><span>${esc(p.name)}</span><b>${p.total}</b></div>`).join("");show("end");return}
+  if(d.turn!==lastTurn){armed=null;if(d.turn===d.me&&lastTurn!==-1)buzz();lastTurn=d.turn}
+  render();show("play")}
+function render(){const d=S,mine=d.turn===d.me,cur=d.players[d.turn]||{};
+  $("#turn").textContent=mine?"Tvoj potez!":`Na potezu: ${cur.name||"—"}`;$("#turn").className=mine?"me":"";
+  $("#tot").textContent=`${J.sums(d.sheet).grand} bodova · ${J.filled(d.sheet)}/${J.TOTAL_CELLS}`;
+  const anim=d.roll!==lastRoll&&d.roll>0;lastRoll=d.roll;
+  $("#dice").innerHTML=d.dice.map((v,i)=>J.dieHTML(v||i+1,`${d.roll?"":"blank"} ${d.held[i]&&d.roll?"held":""} ${anim&&!d.held[i]?"roll":""}`,i)).join("");
+  const can=mine&&J.canRoll(d.sheet,d.roll,d.ann);
+  $("#bRoll").disabled=!can;
+  $("#bRoll").textContent=!mine?"Čekaj svoj potez":d.roll===0?"Baci kockice":d.roll>=3?"Upiši u tablicu":can?`Baci ponovno (još ${3-d.roll})`:"Moraš upisati ili najaviti";
+  const A=d.ann?J.ROWS.find(r=>r.k===d.ann).n:"";
+  $("#hint").innerHTML=!mine?"Gledaj na TV-u kako ide.":d.roll===0?"Baci kockice za početak poteza."
+    :A?`Najavio si <em>${esc(A)}</em> — upiši u stupac Naj.`
+    :d.roll===1?"Dodirni kockice koje zadržavaš, polje za upis (dvaput), ili prazno polje u Naj. za najavu.":"Dodirni kockice koje zadržavaš ili polje u tablici (dvaput) za upis.";
+  $("#sheet").innerHTML=J.sheetHTML(d.sheet,{dice:d.dice,roll:d.roll,ann:d.ann,active:mine,armed});
+  $("#lb").innerHTML=d.players.map((p,i)=>`<span class="${i===d.turn?"cur":""}">${esc(p.name)} ${p.total}</span>`).join("");}
+$("#bRoll").onclick=()=>{if(!S||S.turn!==S.me)return;armed=null;tx({t:"roll",held:S.held});buzz()};
+$("#dice").addEventListener("click",e=>{const b=e.target.closest(".die");if(!b||!S||S.turn!==S.me||S.roll<1||S.roll>=3)return;
+  const i=+b.dataset.i;S.held=S.held.map((h,j)=>j===i?!h:h);render();tx({t:"hold",held:S.held})});
+$("#sheet").addEventListener("click",e=>{const td=e.target.closest("td[data-c]");if(!td||!S||S.turn!==S.me)return;
+  const c=td.dataset.c,r=td.dataset.r,key=td.dataset.ann?"ann|"+r:c+"|"+r;clearTimeout(armT);
+  if(armed!==key){armed=key;render();armT=setTimeout(()=>{armed=null;S&&render()},4000);return}
+  armed=null;if(td.dataset.ann)tx({t:"ann",row:r});else tx({t:"write",col:c,row:r});buzz()});
+if(q.get("c")&&$("#nm").value)$("#bJoin").focus();
+}
+</script>
+</body>
+</html>
