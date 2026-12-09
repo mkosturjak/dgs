@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Jamb – igrač</title>
-<meta name="claude:search" content="Mobilni kontroler za Jamb na TV-u: igrač baca šest kockica, dodirom ih zadržava, najavljuje i upisuje bodove u svoju tablicu sa stupcima dolje, gore, slobodno, najava i ručno. Kockice od bjelokosti i papirnata tablica na tamnoj podlozi.">
+<meta name="claude:search" content="Mobilni kontroler za Jamb na TV-u: igrač baca šest kockica, dodirom ih zadržava, najavljuje i upisuje bodove u svoju tablicu sa stupcima dolje, gore, slobodno, najava i kontra najava. Kockice od bjelokosti i papirnata tablica na tamnoj podlozi.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;900&family=Caveat:wght@700&display=swap" rel="stylesheet">
 <style>
@@ -32,7 +32,10 @@ input:focus{outline:none;border-color:var(--blue)}
 .die.roll{animation:roll .4s ease-out}@keyframes roll{0%{transform:rotate(-180deg) scale(.6)}100%{transform:none}}
 .js{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums;background:#fffdf7}
 .js th,.js td{border:1px solid #c9d3e6;padding:0 4px;text-align:center;height:36px}
-.js thead th{background:#ece6d4;font-weight:900;font-size:14px}.js tbody th{text-align:left;font-weight:700;color:#5a5f9a;width:20%;font-size:14px}
+.js thead th{background:#ece6d4;font-weight:900;font-size:14px}.js thead th.act{background:var(--acc);color:#fff}
+.kon{display:none;background:#6b5bd6;border-radius:14px;padding:12px;margin-bottom:12px}.kon.on{display:block}.kon p{margin:0 0 10px;font-weight:700}
+.kon .g{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.kon button{font:700 16px Rubik,system-ui,sans-serif;border:0;border-radius:10px;padding:12px 4px;background:#fff;color:var(--blue);cursor:pointer}
+.kon button.arm{background:var(--acc);color:#fff}.js tbody th{text-align:left;font-weight:700;color:#5a5f9a;width:20%;font-size:14px}
 .js td.f{font-weight:700}.js td.can{background:#fff3c4;color:#a0702a;cursor:pointer}.js td.can.arm{background:var(--acc);color:#fff;font-weight:900;font-size:12px}
 .js td.nann{background:#f1ecff;cursor:pointer}.js td.nann.arm{background:#6b5bd6;color:#fff;font-size:12px;font-weight:700}.js td.ann{background:#ffe2d8;color:var(--acc);font-weight:900;font-size:12px}
 .js tr.sum td,.js tr.sum th{background:#f3eedf;font-weight:900;color:#5a5f9a;height:30px}.js tr.sum b{color:#1a9a5c}
@@ -71,6 +74,7 @@ input:focus{outline:none;border-color:var(--blue)}
 </style>
 <section id="play" class="scr">
   <div class="bar"><b id="turn">—</b><span id="tot"></span></div>
+  <div class="kon" id="kon"></div>
   <div class="dice" id="dice"></div>
   <button class="btn main" id="bRoll">Baci kockice</button>
   <div class="hint" id="hint"></div>
@@ -122,7 +126,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&joined){w
 const tx=m=>{try{conn&&conn.open&&conn.send(m)}catch(e){}};
 
 /* ---------- igra ---------- */
-let S=null,armed=null,armT=0,lastRoll=-1,lastTurn=-1;
+let S=null,armed=null,armT=0,lastRoll=-1,lastTurn=-1,lastKon=-1;
 function onState(d){if(!d||typeof d!=="object")return;
   if(d.t==="full"){joined=false;$("#wmsg").textContent=d.msg;show("wait");return}
   S=d;
@@ -137,13 +141,20 @@ function render(){const d=S,mine=d.turn===d.me,cur=d.players[d.turn]||{};
   $("#tot").textContent=`${J.sums(d.sheet).grand} bodova · ${J.filled(d.sheet)}/${J.TOTAL_CELLS}`;
   const anim=d.roll!==lastRoll&&d.roll>0;lastRoll=d.roll;
   $("#dice").innerHTML=d.dice.map((v,i)=>J.dieHTML(v||i+1,`${d.roll?"":"blank"} ${d.held[i]&&d.roll?"held":""} ${anim&&!d.held[i]?"roll":""}`,i)).join("");
-  const can=mine&&J.canRoll(d.sheet,d.roll,d.ann);
+  const can=mine&&J.canRoll(d.sheet,d.roll,d.ann),AC=J.activeCol(d.sheet),RN=k=>J.ROWS.find(r=>r.k===k).n;
+  const A=d.ann?RN(d.ann):"",waitK=mine&&J.needsKontra(d.sheet,d.roll,d.ann),needA=mine&&AC==="n"&&d.roll===1&&!d.ann;
   $("#bRoll").disabled=!can;
-  $("#bRoll").textContent=!mine?"Čekaj svoj potez":d.roll===0?"Baci kockice":d.roll>=3?"Upiši u tablicu":can?`Baci ponovno (još ${3-d.roll})`:"Moraš upisati ili najaviti";
-  const A=d.ann?J.ROWS.find(r=>r.k===d.ann).n:"";
-  $("#hint").innerHTML=!mine?"Gledaj na TV-u kako ide.":d.roll===0?"Baci kockice za početak poteza."
-    :A?`Najavio si <em>${esc(A)}</em> — upiši u stupac Naj.`
-    :d.roll===1?"Dodirni kockice koje zadržavaš, polje za upis (dvaput), ili prazno polje u Naj. za najavu.":"Dodirni kockice koje zadržavaš ili polje u tablici (dvaput) za upis.";
+  $("#bRoll").textContent=!mine?"Čekaj svoj potez":waitK?"Čeka se kontra najava":needA?"Prvo najavi redak":d.roll===0?"Baci kockice":d.roll>=3?"Upiši u tablicu":`Baci ponovno (još ${3-d.roll})`;
+  $("#hint").innerHTML=!mine?"Gledaj na TV-u kako ide."
+    :waitK?`Kontra najava: čekaj da ti <em>${esc(d.kontraBy||"")}</em> najavi redak.`
+    :AC==="k"&&A?`${esc(d.annBy||"Protivnik")} ti je najavio <em>${esc(A)}</em>${d.roll?" — upiši u stupac Kon. (dvaput)":" — baci kockice."}`
+    :needA?"Najava: dodirni (dvaput) prazno polje u stupcu Naj. koje najavljuješ."
+    :AC==="n"&&A?`Najavio si <em>${esc(A)}</em>${d.roll?" — upiši u stupac Naj. (dvaput)":""}`
+    :d.roll===0?"Baci kockice za početak poteza."
+    :"Dodirni kockice koje zadržavaš ili polje u tablici (dvaput) za upis.";
+  const K=$("#kon");
+  if(d.kontra){K.classList.add("on");K.innerHTML=`<p>Kontra najava: odaberi što ${esc(d.kontra.for)} mora baciti</p><div class="g">${d.kontra.rows.map(r=>`<button data-r="${r}" class="${armed==="kon|"+r?"arm":""}">${armed==="kon|"+r?"Najavi!":esc(RN(r))}</button>`).join("")}</div>`;
+    if(lastKon!==d.turn){lastKon=d.turn;buzz()}}else K.classList.remove("on");
   $("#sheet").innerHTML=J.sheetHTML(d.sheet,{dice:d.dice,roll:d.roll,ann:d.ann,active:mine,armed});
   $("#lb").innerHTML=d.players.map((p,i)=>`<span class="${i===d.turn?"cur":""}">${esc(p.name)} ${p.total}</span>`).join("");}
 $("#bRoll").onclick=()=>{if(!S||S.turn!==S.me)return;armed=null;tx({t:"roll",held:S.held});buzz()};
@@ -153,6 +164,9 @@ $("#sheet").addEventListener("click",e=>{const td=e.target.closest("td[data-c]")
   const c=td.dataset.c,r=td.dataset.r,key=td.dataset.ann?"ann|"+r:c+"|"+r;clearTimeout(armT);
   if(armed!==key){armed=key;render();armT=setTimeout(()=>{armed=null;S&&render()},4000);return}
   armed=null;if(td.dataset.ann)tx({t:"ann",row:r});else tx({t:"write",col:c,row:r});buzz()});
+$("#kon").addEventListener("click",e=>{const b=e.target.closest("button[data-r]");if(!b||!S||!S.kontra)return;const r=b.dataset.r,key="kon|"+r;clearTimeout(armT);
+  if(armed!==key){armed=key;render();armT=setTimeout(()=>{armed=null;S&&render()},4000);return}
+  armed=null;tx({t:"kontra",row:r});buzz()});
 if(q.get("c")&&$("#nm").value)$("#bJoin").focus();
 }
 </script>

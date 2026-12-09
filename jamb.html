@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Jamb</title>
-<meta name="claude:search" content="Jamb za TV: igrači se spoje mobitelom preko QR koda, na potezu bacaju šest kockica na mobitelu, a TV prikazuje kockice, tablicu igrača i poredak. Stupci dolje, gore, slobodno, najava i ručno, bodovi se zbrajaju sami. Kockice od bjelokosti na tamnoj ploči s papirnatom tablicom.">
+<meta name="claude:search" content="Jamb za TV: igrači se spoje mobitelom preko QR koda, na potezu bacaju šest kockica na mobitelu, a TV prikazuje kockice, tablicu igrača i poredak. Stupci dolje, gore, slobodno, najava i kontra najava, bodovi se zbrajaju sami. Kockice od bjelokosti na tamnoj ploči s papirnatom tablicom.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;900&family=Caveat:wght@700&display=swap" rel="stylesheet">
 <style>
@@ -30,7 +30,7 @@ body{margin:0;background:radial-gradient(120vmax 80vmax at 20% 0%,var(--bg2),var
 .die.blank i.on{background:#cfc6ad}
 .js{border-collapse:collapse;width:100%;font-size:var(--fs,2.15vmin);font-variant-numeric:tabular-nums}
 .js th,.js td{border:.2vmin solid #c9d3e6;padding:.35vmin .8vmin;text-align:center;height:calc(var(--fs,2.2vmin)*1.75)}
-.js thead th{background:#ece6d4;font-weight:900}.js tbody th{text-align:left;font-weight:700;color:#5a5f9a;width:18%}
+.js thead th{background:#ece6d4;font-weight:900}.js thead th.act{background:var(--acc);color:#fff}.js tbody th{text-align:left;font-weight:700;color:#5a5f9a;width:18%}
 .js td.f{font-weight:700}.js td.can{color:#b9824a;background:#fff3c4}.js td.ann{background:#ffe2d8;color:var(--acc);font-weight:900}
 .js td.nann{background:#f6f1ff}.js tr.sum td,.js tr.sum th{background:#f3eedf;font-weight:900;color:#5a5f9a}.js tr.sum b{color:var(--ok);font-weight:900;color:#1a9a5c}
 .js tfoot td,.js tfoot th{background:#2a2f7a;color:#fff;font-weight:900;text-align:center}
@@ -134,7 +134,7 @@ addEventListener("pointerdown",unlock,{once:true});addEventListener("keydown",un
 
 /* ---------- stanje igre ---------- */
 const G={phase:"lobby",P:[],turn:0,dice:[0,0,0,0,0,0],held:[false,false,false,false,false,0].map(()=>false),roll:0,ann:null,last:null};
-const SAVE="jamb_spremljeno";
+const SAVE="jamb_spremljeno2";
 function save(){try{if(G.phase==="play")localStorage.setItem(SAVE,JSON.stringify({P:G.P.map(p=>({pid:p.pid,name:p.name,sheet:p.sheet})),turn:G.turn,t:Date.now()}));else localStorage.removeItem(SAVE)}catch(e){}}
 function loadSaved(){try{return JSON.parse(localStorage.getItem(SAVE)||"null")}catch(e){return null}}
 const sv=loadSaved();if(sv&&sv.P&&sv.P.length){$("#bResume").hidden=false;$("#bResume").textContent=`Nastavi spremljenu (${sv.P.map(p=>p.name).join(", ")})`}
@@ -143,8 +143,11 @@ const sv=loadSaved();if(sv&&sv.P&&sv.P.length){$("#bResume").hidden=false;$("#bR
 let peer=null,code="";
 const online=()=>G.P.filter(p=>p.online);
 function send(p,m){try{if(p.conn&&p.conn.open)p.conn.send(m)}catch(e){}}
-function stateFor(p){const me=G.P.indexOf(p);
-  return{t:G.phase,me,name:p.name,turn:G.turn,dice:G.dice,held:G.held,roll:G.roll,ann:G.ann,sheet:p.sheet,
+function announcer(){const N=G.P.length,a=G.P[G.turn],q=G.P[(G.turn-1+N)%N];return N<2||!q||!q.online?a:q}
+const kontraNeeded=()=>G.phase==="play"&&G.P[G.turn]&&J.needsKontra(G.P[G.turn].sheet,G.roll,G.ann);
+function stateFor(p){const me=G.P.indexOf(p),act=G.P[G.turn],kn=kontraNeeded(),an=kn?announcer():null;
+  return{t:G.phase,me,name:p.name,turn:G.turn,dice:G.dice,held:G.held,roll:G.roll,ann:G.ann,annBy:G.annBy||null,sheet:p.sheet,
+    kontraBy:an?an.name:null,kontra:an===p?{for:act.name,rows:J.kontraRows(act.sheet)}:null,
     players:G.P.map(q=>({name:q.name,total:J.sums(q.sheet).grand,filled:J.filled(q.sheet),online:q.online})),last:G.last}}
 function bcast(){G.P.forEach(p=>send(p,stateFor(p)));render()}
 function genCode(){const A="ABCDEFGHJKMNPQRSTUVWXYZ23456789";let s="";for(let i=0;i<5;i++)s+=A[Math.floor(Math.random()*A.length)];return s}
@@ -169,7 +172,10 @@ function onMsg(c,d){
     if(p.conn&&p.conn!==c)try{p.conn.close()}catch(e){}
     p.pid=pid;p.conn=c;p.online=true;if(G.phase==="lobby")p.name=name;
     const go=()=>bcast();c.open?go():c.on("open",go);return}
-  const p=G.P.find(p=>p.conn===c);if(!p||G.phase!=="play"||G.P[G.turn]!==p)return;
+  const p=G.P.find(p=>p.conn===c);if(!p||G.phase!=="play")return;
+  if(d.t==="kontra"){const r=String(d.row);if(!kontraNeeded()||announcer()!==p||!J.kontraRows(G.P[G.turn].sheet).includes(r))return;
+    G.ann=r;G.annBy=p.name;ding();bcast();return}
+  if(G.P[G.turn]!==p)return;
   if(d.t==="roll"){if(!J.canRoll(p.sheet,G.roll,G.ann))return;
     if(G.roll>0&&Array.isArray(d.held))G.held=G.dice.map((_,i)=>!!d.held[i]);else G.held=G.held.map(()=>false);
     G.dice=G.dice.map((v,i)=>G.held[i]&&G.roll>0?v:1+Math.floor(Math.random()*6));G.roll++;G.anim=G.held.map(h=>!h);G.last=null;rattle();bcast();G.anim=null}
@@ -178,7 +184,7 @@ function onMsg(c,d){
   else if(d.t==="write"){const col=String(d.col),row=String(d.row);if(!J.allowed(p.sheet,col,row,G.roll,G.ann))return;
     const v=J.score(row,G.dice);p.sheet[col][row]=v;G.last={name:p.name,col,row,v};ding();nextTurn()}
 }
-function nextTurn(){G.roll=0;G.ann=null;G.held=G.held.map(()=>false);
+function nextTurn(){G.roll=0;G.ann=null;G.annBy=null;G.held=G.held.map(()=>false);
   if(G.P.every(p=>J.full(p.sheet))){endGame();return}
   let n=G.turn;for(let i=0;i<G.P.length;i++){n=(n+1)%G.P.length;if(!J.full(G.P[n].sheet))break}
   G.turn=n;save();bcast()}
@@ -196,9 +202,11 @@ function render(){
   $("#pName").textContent=p.name+(p.online?"":" (odspojen)");
   $("#rolls").innerHTML=[0,1,2].map(i=>`<i class="${i<G.roll?"on":""}"></i>`).join("");
   $("#tray").innerHTML=G.dice.map((v,i)=>J.dieHTML(v||[1,2,3,4,5,6][i],`${G.roll?"":"blank"} ${G.held[i]&&G.roll?"held":""} ${G.anim&&G.anim[i]?"roll":""}`)).join("");
-  const A=G.ann?J.ROWS.find(r=>r.k===G.ann).n:"";
-  $("#info").innerHTML=G.roll===0?(G.last?`${esc(G.last.name)} je upisao <em>${G.last.v}</em> u ${esc(J.ROWS.find(r=>r.k===G.last.row).n)} (${esc(J.COLS.find(c=>c.k===G.last.col).t)}). `:"")+`Čeka se bacanje…`
-    :`Bacanje ${G.roll}/3${A?` · najava: <em>${esc(A)}</em>`:""}`;
+  const A=G.ann?J.ROWS.find(r=>r.k===G.ann).n:"",AC=J.activeCol(p.sheet),CN=AC?J.COLS.find(c=>c.k===AC).t:"";
+  $("#info").innerHTML=kontraNeeded()?`Stupac: ${CN}. Čeka se da <em>${esc(announcer().name)}</em> najavi redak.`
+    :G.ann&&G.roll===0?`Stupac: ${CN} · ${esc(G.annBy||"")} je najavio <em>${esc(A)}</em>. Čeka se bacanje…`
+    :G.roll===0?(G.last?`${esc(G.last.name)} je upisao <em>${G.last.v}</em> u ${esc(J.ROWS.find(r=>r.k===G.last.row).n)} (${esc(J.COLS.find(c=>c.k===G.last.col).t)}). `:"")+`Čeka se bacanje…`
+    :`Bacanje ${G.roll}/3 · ${CN}${A?` · ${AC==="k"?"kontra":"najava"}: <em>${esc(A)}</em>`:AC==="n"&&G.roll===1?" · čeka se najava":""}`;
   $("#board").innerHTML=G.P.map((q,i)=>`<div class="${i===G.turn?"cur":""} ${q.online?"":"off"}"><span>${esc(q.name)}</span><small>${J.filled(q.sheet)}/${J.TOTAL_CELLS}</small><b>${J.sums(q.sheet).grand}</b></div>`).join("");
   $("#sName").textContent=p.name;$("#sTot").textContent=J.sums(p.sheet).grand+" bodova";
   $("#sheet").innerHTML=J.sheetHTML(p.sheet,{dice:G.dice,roll:G.roll,ann:G.ann,active:true});
@@ -211,7 +219,7 @@ $("#bResume").onclick=()=>{unlock();const s=loadSaved();if(!s)return;
 $("#bSkip").onclick=()=>{if(G.phase==="play")nextTurn()};
 $("#bEnd").onclick=()=>{if(G.phase==="play")endGame()};
 $("#bMenu").onclick=()=>{save();goHome()};
-$("#bAgain").onclick=()=>{G.P.forEach(p=>p.sheet=J.newSheet());G.P=G.P.filter(p=>p.online);G.phase="play";G.turn=0;G.roll=0;G.ann=null;G.last=null;show("play","#bSkip");save();bcast()};
+$("#bAgain").onclick=()=>{G.P.forEach(p=>p.sheet=J.newSheet());G.P=G.P.filter(p=>p.online);G.phase="play";G.turn=0;G.roll=0;G.ann=null;G.annBy=null;G.last=null;show("play","#bSkip");save();bcast()};
 addEventListener("resize",()=>render());
 startHost();show("lobby","#bStart");
 }
