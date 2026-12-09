@@ -262,7 +262,7 @@ function stateFor(p){
   switch(G.phase){
     case "lobby":return{t:"wait",msg:"Čekamo da domaćin pokrene igru…",players:P.map(q=>q.name),...base};
     case "reveal":return{t:"wait",msg:"Izvlačim slovo…",...base};
-    case "run":case "pause":return{t:"round",...base,cats:G.cats,left:G.phase==="run"?G.end-performance.now():G.rem,paused:G.phase==="pause",ans:p.ans,done:p.done,rank:p.rank,leftS:p.done?Math.round(p.left/1000):null,full:p.full,bonus:p.done&&p.full?(1+.5*Math.min(1,p.left/(S.dur*1000))).toFixed(2):null};
+    case "run":case "pause":return{t:"round",...base,check:S.check,cats:G.cats,left:G.phase==="run"?G.end-performance.now():G.rem,paused:G.phase==="pause",ans:p.ans,done:p.done,rank:p.rank,leftS:p.done?Math.round(p.left/1000):null,full:p.full,bonus:p.done&&p.full?(1+.5*Math.min(1,p.left/(S.dur*1000))).toFixed(2):null};
     case "collect":return{t:"wait",msg:"Vrijeme! Skupljam odgovore…",flush:true,...base};
     case "vote":return{t:"vote",...base,cats:G.cats,items:itemsFor(p),voted:!!p.votes};
     case "results":return{t:"results",...base,me:p.last,total:p.total,board:board()};

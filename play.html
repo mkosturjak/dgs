@@ -23,7 +23,7 @@ h1{font:900 34px/1.05 Rubik,system-ui,sans-serif;margin:8px 0 16px}h1 em{font-st
 .btn.main{background:var(--acc);color:#fff;width:100%}.btn:disabled{opacity:.45}
 .btn:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 input{font:600 18px Rubik,sans-serif;width:100%;padding:13px 14px;border-radius:10px;border:2px solid #c9d3e6;background:#fff;color:var(--blue)}
-input:focus{outline:none;border-color:var(--acc)}input:disabled{background:#eef0f6;color:#7a7fb0}
+input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 2px #2a2f7a33}input:disabled{background:#eef0f6;color:#7a7fb0}
 .paper{background:var(--paper);color:var(--blue);border-radius:14px;padding:16px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:22px 22px;box-shadow:0 6px 0 #0004}
 .mut{color:var(--mut)}.dock{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 30%)}
 .dock .btn{display:block;max-width:528px;margin:0 auto}
@@ -60,6 +60,8 @@ input:focus{outline:none;border-color:var(--acc)}input:disabled{background:#eef0
 .top .t{font:900 40px/1 Rubik,sans-serif;font-variant-numeric:tabular-nums}.top .t.warn{color:var(--acc)}
 .top .s{font-size:14px;color:var(--mut)}
 .f{display:grid;gap:12px}.f label{display:block;font-size:24px;line-height:1;margin-bottom:4px}
+#rF input.okw{border-color:#1a9a5c;background:#effaf3}#rF input.bad{border-color:var(--acc)}
+.st{font-size:13px;font-weight:600;margin-top:4px;color:#8a7a3a;min-height:0}.st:empty{display:none}.st.ok{color:#1a9a5c}.st.bad{color:#d0401f}
 .sg{display:none;margin-top:6px;font:600 15px Rubik,sans-serif;background:#fff3c4;color:#5a4a10;border:0;border-radius:10px;padding:10px 12px;width:100%;text-align:left;cursor:pointer}.sg.on{display:block}.sg b{color:var(--blue)}
 .done{background:var(--ok);color:#fff;border-radius:12px;padding:12px 14px;font-weight:700;margin-bottom:12px}
 </style>
@@ -153,8 +155,8 @@ function onState(d){if(!d||typeof d!=="object")return;S=d;
 
 function renderRound(d){
   if(d.round!==curRound||!$("#rF").children.length){curRound=d.round;sentDone=false;
-    $("#rF").innerHTML=d.cats.map((c,i)=>`<div><label class="hand" for="a${i}">${esc(c)}</label><input id="a${i}" data-c="${esc(c)}" maxlength="40" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="next"><button type="button" class="sg" id="s${i}"></button></div>`).join("");
-    document.querySelectorAll("#rF input").forEach(el=>{el.value=(d.ans&&d.ans[el.dataset.c])||""});}
+    $("#rF").innerHTML=d.cats.map((c,i)=>`<div><label class="hand" for="a${i}">${esc(c)}</label><input id="a${i}" data-c="${esc(c)}" maxlength="40" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="next"><div class="st" id="t${i}"></div><button type="button" class="sg" id="s${i}"></button></div>`).join("");
+    document.querySelectorAll("#rF input").forEach(el=>{el.value=(d.ans&&d.ans[el.dataset.c])||"";stat(el)});}
   $("#rL").textContent=d.letter;$("#rS").textContent=`runda ${d.round}${d.paused?" · pauza":""}`;
   const done=d.done||sentDone;
   document.querySelectorAll("#rF input").forEach(el=>el.disabled=done||d.paused);if(done||d.paused)document.querySelectorAll("#rF .sg").forEach(b=>b.classList.remove("on"));
@@ -168,14 +170,24 @@ function renderRound(d){
 function collectAns(){const a={};document.querySelectorAll("#rF input").forEach(el=>a[el.dataset.c]=el.value.trim());return a}
 function sendAns(done){if(!S||(S.t!=="round"&&!S.flush))return;tx({t:"ans",round:curRound,ans:collectAns(),done})}
 let deb=0,sdeb=0;
-function hintFor(el){const b=el.nextElementSibling;if(!b)return;let s=null;
+function letterOk(v,L){const a=v.normalize("NFC").toLowerCase(),l=String(L).normalize("NFC").toLowerCase();
+  if(a.startsWith(l))return(l.length===1&&"lnd".includes(l)&&/^(lj|nj|dž)/.test(a))?"unsure":"ok";
+  return window.DGS&&DGS.norm(a)[0]===DGS.norm(l)[0]?"unsure":"wrong"}
+function stat(el){const t=el.parentNode.querySelector(".st"),v=el.value.trim();el.classList.remove("okw","bad");t.className="st";t.textContent="";
+  if(!v||!S||!S.letter)return;const lc=letterOk(v,S.letter),mode=S.check||"auto";
+  if(lc==="wrong"){el.classList.add("bad");t.classList.add("bad");t.textContent=`Ne počinje slovom ${S.letter} – 0 bodova`;return}
+  if(mode==="vote"||!window.DGS)return;
+  let ex=null;try{ex=lc==="ok"?DGS.exact(el.dataset.c,v,S.letter):null}catch(e){}
+  if(ex){el.classList.add("okw");t.classList.add("ok");t.textContent="✓ u rječniku"}
+  else t.textContent=mode==="dict"?"Nije u rječniku – 0 bodova":"Nije u rječniku – ide na glasanje";}
+function hintFor(el){stat(el);const b=el.parentNode.querySelector(".sg");if(!b)return;let s=null;
   try{if(window.DGS&&S&&S.letter&&!el.disabled)s=DGS.suggest(el.dataset.c,el.value,S.letter)}catch(e){}
   if(s){b.dataset.v=s;b.innerHTML=`Jesi li mislio <b>${esc(s)}</b>? Dodirni za ispravak`;b.classList.add("on")}else{b.classList.remove("on");b.dataset.v=""}}
 $("#rF").addEventListener("input",e=>{clearTimeout(deb);deb=setTimeout(()=>sendAns(false),350);
-  const el=e.target;if(el.tagName==="INPUT"){el.nextElementSibling.classList.remove("on");clearTimeout(sdeb);sdeb=setTimeout(()=>hintFor(el),600)}});
+  const el=e.target;if(el.tagName==="INPUT"){el.parentNode.querySelector(".sg").classList.remove("on");clearTimeout(sdeb);sdeb=setTimeout(()=>hintFor(el),450)}});
 $("#rF").addEventListener("focusout",e=>{if(e.target.tagName==="INPUT")hintFor(e.target)});
-$("#rF").addEventListener("click",e=>{const b=e.target.closest(".sg");if(!b||!b.dataset.v)return;const el=b.previousElementSibling;
-  if(el.disabled)return;el.value=b.dataset.v;b.classList.remove("on");sendAns(false)});
+$("#rF").addEventListener("click",e=>{const b=e.target.closest(".sg");if(!b||!b.dataset.v)return;const el=b.parentNode.querySelector("input");
+  if(el.disabled)return;el.value=b.dataset.v;b.classList.remove("on");stat(el);sendAns(false)});
 $("#rF").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();const all=[...document.querySelectorAll("#rF input")],i=all.indexOf(e.target);all[i+1]?all[i+1].focus():e.target.blur()}});
 let armed=false,armT=0;
 $("#bDone").onclick=()=>{if(!armed){armed=true;const ins=[...document.querySelectorAll("#rF input")],full=ins.filter(el=>el.value.trim()).length>ins.length/2;
