@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Igre za TV</title>
-<meta name="claude:search" content="Izbornik društvenih igara za TV: Država, grad, selo, Jamb i Putovanje po Hrvatskoj. Odabir daljinskim upravljačem, igrači se spajaju mobitelom. Tri velike papirnate kartice na tamnoj ploči.">
+<meta name="claude:search" content="Izbornik društvenih igara za TV: Država, grad, selo, Jamb, Putovanje po Hrvatskoj i Crtaj i pogađaj. Odabir daljinskim upravljačem, igrači se spajaju mobitelom. Četiri velike papirnate kartice na tamnoj ploči.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;900&family=Caveat:wght@700&display=swap" rel="stylesheet">
 <style>
@@ -27,12 +27,12 @@ h1{font:900 clamp(32px,10vmin,120px)/.95 Rubik,system-ui,sans-serif;margin:0;let
 <h1>Večer <em>igara</em></h1>
 
 <style>
-.games{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4vmin;max-width:170vmin}
-.card{all:unset;box-sizing:border-box;cursor:pointer;position:relative;display:grid;grid-template-rows:1fr auto;gap:2vmin;min-height:50vmin;padding:3.4vmin;border-radius:2.4vmin;color:var(--blue);
+.games{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3vmin;max-width:180vmin}
+.card{all:unset;box-sizing:border-box;cursor:pointer;position:relative;display:grid;grid-template-rows:1fr auto;gap:2vmin;min-height:46vmin;padding:3vmin;border-radius:2.4vmin;color:var(--blue);
  background:var(--paper);background-image:linear-gradient(var(--grid) .25vmin,transparent .25vmin),linear-gradient(90deg,var(--grid) .25vmin,transparent .25vmin);background-size:5vmin 5vmin;
  box-shadow:0 2vmin 0 #0005,0 4vmin 8vmin #0006;transform:rotate(var(--r));transition:transform .15s,box-shadow .15s}
 .card:focus,.card:hover{transform:rotate(0) scale(1.04);box-shadow:0 0 0 1vmin var(--acc),0 2vmin 0 #0005,0 5vmin 9vmin #0008}
-.card h2{font:900 max(22px,5.2vmin)/1 Rubik,system-ui,sans-serif;margin:0}
+.card h2{font:900 max(20px,4.4vmin)/1.05 Rubik,system-ui,sans-serif;margin:0}
 .card p{margin:.8vmin 0 0;color:#5a5f9a;font-size:max(14px,2.2vmin)}
 .art{display:flex;align-items:center;justify-content:center;gap:2vmin}
 .tile{font:900 14vmin/1 Rubik,system-ui,sans-serif;background:#fff;border-radius:2vmin;padding:1vmin 4vmin;box-shadow:0 1vmin 0 #0002;transform:rotate(-4deg)}
@@ -41,7 +41,7 @@ h1{font:900 clamp(32px,10vmin,120px)/.95 Rubik,system-ui,sans-serif;margin:0;let
 .die i{border-radius:50%}.die i.on{background:radial-gradient(circle at 35% 35%,#3a3f8a,#14173d)}
 .die:nth-child(1){transform:rotate(-12deg)}.die:nth-child(2){transform:translateY(-2vmin) rotate(8deg)}.die:nth-child(3){transform:rotate(-3deg)}
 .map{width:100%;height:24vmin}.map path{fill:#f6f0dc;stroke:#2a2f7a;stroke-width:1.4}.map polyline{fill:none;stroke:var(--acc);stroke-width:3;stroke-dasharray:6 4;stroke-linecap:round}.map circle{fill:var(--acc);stroke:#fff;stroke-width:2}
-@media(max-width:900px){.games{grid-template-columns:1fr 1fr}}@media(max-width:640px){.games{grid-template-columns:1fr}.card{min-height:0}}
+@media(max-width:1000px){.games{grid-template-columns:1fr 1fr}}@media(max-width:640px){.games{grid-template-columns:1fr}.card{min-height:0}}
 </style>
 <div class="games">
   <button class="card" id="gDgs" style="--r:-1.5deg">
@@ -56,6 +56,12 @@ h1{font:900 clamp(32px,10vmin,120px)/.95 Rubik,system-ui,sans-serif;margin:0;let
     <div class="art"><svg class="map" id="mini" aria-hidden="true"></svg></div>
     <div><h2>Putovanje po Hrvatskoj</h2><p>Od Iloka do Dubrovnika · kockica i kviz</p></div>
   </button>
+  <button class="card" id="gCrt" style="--r:1.4deg">
+    <div class="art"><svg viewBox="0 0 200 150" aria-hidden="true" style="width:100%;height:22vmin"><rect x="10" y="8" width="180" height="134" rx="10" fill="#fff" stroke="#c9d3e6" stroke-width="3"/>
+      <path d="M40 110 L70 60 L100 110 Z" fill="none" stroke="#ff5a36" stroke-width="7" stroke-linejoin="round"/><path d="M62 110 V88 H78 V110" fill="none" stroke="#ff5a36" stroke-width="6"/>
+      <circle cx="145" cy="50" r="16" fill="none" stroke="#f2b705" stroke-width="7"/><path d="M110 125 Q130 105 160 118" fill="none" stroke="#2a7de1" stroke-width="6" stroke-linecap="round"/></svg></div>
+    <div><h2>Crtaj i pogađaj</h2><p>Jedan crta na mobitelu, ostali pogađaju</p></div>
+  </button>
 </div>
 <div><button class="btn" id="bFull">Cijeli zaslon</button></div>
 
@@ -68,10 +74,11 @@ $("#dice").innerHTML=[6,5,1].map(v=>`<div class="die">${[1,2,3,4,5,6,7,8,9].map(
 $("#gDgs").onclick=()=>{location.href="dgs.html"};
 $("#gJamb").onclick=()=>{location.href="jamb.html"};
 $("#gPut").onclick=()=>{location.href="putovanje.html"};
+$("#gCrt").onclick=()=>{location.href="crtanje.html"};
 if(window.PUT_KARTA){const K=window.PUT_KARTA,F=K.fields,m=$("#mini");m.setAttribute("viewBox",K.vb.join(" "));
   const E=F.findIndex(f=>f.type==="finish");m.innerHTML=`<path d="${K.d}"/><polyline points="${F.slice(0,E+1).map(f=>f.x+","+f.y).join(" ")}"/><circle cx="${F[0].x}" cy="${F[0].y}" r="9"/><circle cx="${F[E].x}" cy="${F[E].y}" r="9"/>`}
 $("#bFull").onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}};
-const items=()=>[$("#gDgs"),$("#gJamb"),$("#gPut"),$("#bFull")];
+const items=()=>[$("#gDgs"),$("#gJamb"),$("#gPut"),$("#gCrt"),$("#bFull")];
 let last="gDgs";try{last=localStorage.getItem("igre_zadnja")||"gDgs"}catch(e){}
 addEventListener("click",e=>{const c=e.target.closest(".card");if(c)try{localStorage.setItem("igre_zadnja",c.id)}catch(err){}},true);
 function move(dx,dy){const all=items(),a=document.activeElement;if(!all.includes(a)){all[0].focus();return}
