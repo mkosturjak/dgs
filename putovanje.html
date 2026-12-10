@@ -39,15 +39,13 @@ body{margin:0;background:radial-gradient(120vmax 80vmax at 20% 0%,var(--bg2),var
 .url{color:var(--mut);font-size:max(13px,2vmin);overflow-wrap:anywhere}
 .pls{display:flex;flex-wrap:wrap;gap:1.4vmin;min-height:6vmin}
 .pls span{display:flex;align-items:center;gap:1vmin;background:#ffffff18;border-radius:5vmin;padding:1vmin 2.4vmin 1vmin 1.2vmin;font-weight:700;font-size:max(15px,2.8vmin)}.pls span.off{opacity:.4}
-#len .btn{font-size:max(14px,2.2vmin);padding:1.4vmin 2.2vmin}#len .btn[aria-pressed=true]{border-color:var(--acc);background:#ff5a3633}
 .route{color:var(--mut);font-size:max(14px,2.3vmin)}.route b{color:var(--ink)}
 </style>
 <section id="lobby" class="scr on">
   <div class="paper qrc"><div id="qr">spajanje…</div><div class="hand">skeniraj mobitelom</div></div>
   <div class="lob">
     <h2>Putovanje po Hrvatskoj</h2>
-    <div class="route">Od <b>Iloka</b> do <b>Dubrovnika</b> · kockica, kviz, bura i prečaci · 2–6 igrača</div>
-    <div class="menu" id="len"></div>
+    <div class="route">Od <b>Iloka</b> do <b>Dubrovnika</b> · kockica × 10 km, kviz, bura i prečaci · 2–6 igrača</div>
     <div>Kod igre: <div class="code" id="code">·····</div><div class="url" id="url"></div></div>
     <div class="pls" id="lpl"><span class="off">još nitko…</span></div>
     <div id="net" class="url"></div>
@@ -66,7 +64,8 @@ body{margin:0;background:radial-gradient(120vmax 80vmax at 20% 0%,var(--bg2),var
 .fd.skip circle{fill:#9fd0ff}.fd.info circle{fill:#ffd9a8}.fd.bih circle{stroke:#8a5a2b}.fd.back circle{fill:#ffc2b3}.fd.jump circle{fill:#b8f0cf}.fd.again circle{fill:#ffe48a}.fd.luck circle{fill:#e0d4ff}
 .lbl{font:700 8.4px Rubik,sans-serif;fill:#2a2f7a;paint-order:stroke;stroke:#f6f0dc;stroke-width:2.4px;stroke-linejoin:round}
 .lbl.big{font-size:10px;font-weight:900}
-.pawn{transition:transform .26s ease-in-out}.pawn circle{stroke:#fff;stroke-width:1.6;filter:drop-shadow(0 1.2px 1.2px #0007)}.pawn text{font:900 6px Rubik,sans-serif;fill:#fff;text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:#14173d;stroke-width:1.4px}
+.pawn{transition:transform .62s cubic-bezier(.45,0,.25,1)}.pawn.mv .bob{animation:bob .31s ease-in-out infinite alternate}@keyframes bob{to{transform:translateY(-2.6px)}}
+#trail{fill:none;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;opacity:.55}.pawn circle{stroke:#fff;stroke-width:1.6;filter:drop-shadow(0 1.2px 1.2px #0007)}.pawn text{font:900 6px Rubik,sans-serif;fill:#fff;text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:#14173d;stroke-width:1.4px}
 .pawn.cur circle{stroke:#191c45;stroke-width:2;animation:pulse 1s infinite}@keyframes pulse{50%{r:8.6}}
 .side{display:flex;flex-direction:column;gap:2vmin;min-height:0}
 .side h2{font-size:max(20px,4vmin)}
@@ -139,8 +138,7 @@ const prevOf=p=>F[p.pos].prev??0;
 const back=(p,n)=>{for(let i=0;i<n&&p.pos>0;i++)p.pos=prevOf(p)};
 const skin=id=>SKINS.find(s=>s.id===id)||SKINS[0];
 const freeSkin=(want,p)=>{const taken=new Set(G.P.filter(o=>o!==p).map(o=>o.skin));return !taken.has(want)&&SKINS.some(s=>s.id===want)?want:(SKINS.find(s=>!taken.has(s.id))||SKINS[0]).id};
-const LEN=[[50,"Kratka"],[35,"Srednja"],[25,"Duga"]];
-let KM=35;try{KM=+localStorage.getItem("put_km")||35}catch(e){}if(!LEN.some(l=>l[0]===KM))KM=35;
+const KM=10;
 const BONUS=25;
 const DIFF={1:{n:"Lako",ok:25,bad:0},2:{n:"Srednje",ok:50,bad:-25},3:{n:"Teško",ok:100,bad:-50}};
 const LUCK=[["Besplatna karta za katamaran – 100 km naprijed.",100],["Putovnica je ostala kod mame – vraćaš se 100 km.",-100],
@@ -191,12 +189,23 @@ function drawMap(){const s=$("#map");s.setAttribute("viewBox",K.vb.join(" "));
     if(t==="finish")return`<g class="sf"><circle cx="${f.x}" cy="${f.y}" r="8.5" fill="url(#pk-chk)" stroke="#fff" stroke-width="1.6"/><circle cx="${f.x}" cy="${f.y}" r="9.6" fill="none" stroke="#14173d" stroke-width=".8"/></g>`;
     return`<g class="fd ${t}${f.bih?" bih":""}"><circle cx="${f.x}" cy="${f.y}" r="${t==="start"||t==="finish"?7:5.4}"/><text class="s" x="${f.x}" y="${f.y+.3}">${f.stop&&!f.hide?"!":SYM[t]}</text></g>`}).join("")}
   ${F.map(lab).join("")}<g id="pawns"></g>`}
-function drawPawns(){const g=$("#pawns");if(!g)return;const at={};
-  g.innerHTML=G.P.map((p,i)=>{const n=(at[p.pos]=(at[p.pos]||0)+1)-1,f=F[p.pos],ang=n*2.1,dx=n?Math.cos(ang)*9:0,dy=n?Math.sin(ang)*9-4:-4;
-    return`<g class="pawn ${i===G.turn&&G.phase!=="end"?"cur":""}" style="transform:translate(${f.x+dx}px,${f.y+dy}px)"><circle r="7" fill="${skin(p.skin).svg}"/><text>${NUM[p.skin]||esc(p.name[0]||"?").toUpperCase()}</text></g>`}).join("")}
+/* položaj figure: u gradu ili usput na cesti prema rezervi kilometara */
+function pawnXY(p){const f=F[p.pos];if(p===G.driving||!(p.res>0)||p.pos===FIN)return[f.x,f.y,0];
+  const fork=f.alt!=null;if(fork&&!p.choice)return[f.x,f.y,0];
+  const b=fork&&p.choice==="bih",ni=b?f.alt:f.next,leg=b?f.kmAlt:f.km;if(ni==null||!leg)return[f.x,f.y,0];
+  const t=Math.min(.9,p.res/leg);return[f.x+(F[ni].x-f.x)*t,f.y+(F[ni].y-f.y)*t,t]}
+function trail(p){const pts=[];let i=p.pos,g=0;while(i!=null&&g++<120){pts.push(F[i]);if(i===0)break;i=F[i].prev}pts.reverse();
+  const [x,y,t]=pawnXY(p);if(t)pts.push({x,y});return pts.map(q=>q.x+","+q.y).join(" ")}
+function drawPawns(){const g=$("#pawns");if(!g)return;
+  if(g.childElementCount!==G.P.length+1){g.innerHTML=`<polyline id="trail"/>`+G.P.map((p,i)=>`<g class="pawn" id="pw${i}"><g class="bob"><circle r="7"/><text></text></g></g>`).join("")}
+  const at={},a=act();
+  const tr=$("#trail");if(a&&G.phase!=="end"){tr.setAttribute("points",trail(a));tr.style.stroke=skin(a.skin).color}else tr.setAttribute("points","");
+  G.P.forEach((p,i)=>{let[x,y,t]=pawnXY(p);if(!t){const n=(at[p.pos]=(at[p.pos]||0)+1)-1;if(n){x+=Math.cos(n*2.1)*9;y+=Math.sin(n*2.1)*9}}y-=4;
+    const e=$("#pw"+i);e.style.transform=`translate(${x}px,${y}px)`;e.setAttribute("class",`pawn${i===G.turn&&G.phase!=="end"?" cur":""}${p===G.driving?" mv":""}`);
+    const c=e.querySelector("circle");c.setAttribute("fill",skin(p.skin).svg);e.querySelector("text").textContent=NUM[p.skin]||(p.name[0]||"?").toUpperCase()})}
 
 /* ---------- stanje ---------- */
-const G={phase:"lobby",P:[],turn:0,die:0,msg:"",q:null,rev:null,used:new Set(),T:[]};
+const G={phase:"lobby",P:[],turn:0,die:0,msg:"",q:null,rev:null,T:[]};
 const later=(fn,ms)=>{const t=setTimeout(fn,ms);G.T.push(t);return t};
 const clearT=()=>{G.T.forEach(clearTimeout);G.T=[]};
 
@@ -254,24 +263,25 @@ function doRoll(){const p=act();p.drv=0;G.die=1+Math.floor(Math.random()*6);G.si
   G.msg=`${p.name}: ${G.die} × ${KM} = ${G.die*KM} km${p.res?` (+ ${p.res} km rezerve)`:""}.${G.die===6?" Šestica – nakon poteza baca još jednom!":""}`;G.anim=true;bcast();G.anim=false;
   later(()=>drive(p,G.die*KM,()=>{p.st.maxDrive=Math.max(p.st.maxDrive,p.drv||0);land(p,true)}),900)}
 /* vožnja: km se troše dionicu po dionicu, ostatak ide u rezervu; negativni km vraćaju unatrag */
-function drive(p,km,done){p.res=(p.res||0)+km;
+function drive(p,km,cb){p.res=(p.res||0)+km;G.driving=p;const done=()=>{G.driving=null;drawPawns();later(cb,650)};
   if(p.res<0){const tick=()=>{if(p.res>=0||p.pos<=0){if(p.res<0)p.res=0;p.choice=null;bcast();done();return}
-      p.res+=legBack(p.pos);p.pos=prevOf(p);step();drawPawns();later(tick,300)};tick();return}
+      p.res+=legBack(p.pos);p.pos=prevOf(p);step();drawPawns();later(tick,650)};tick();return}
   const tick=()=>{if(p.pos===FIN){done();return}const f=F[p.pos];
     if(f.alt!=null&&!p.choice&&p===act()){const need=Math.min(f.km,f.kmAlt);if(p.res<need){bcast();done();return}askRoute(p,tick);return}
     const leg=f.alt!=null&&p.choice==="bih"?f.kmAlt:f.km;
     if(p.res<leg){bcast();done();return}
     p.res-=leg;p.drv=(p.drv||0)+leg;p.pos=nextOf(p);step();drawPawns();
     if(F[p.pos].stop){p.res=0;bcast();done();return}
-    later(tick,300)};tick()}
+    later(tick,650)};tick()}
 /* bonus drugim igračima: samo dodaj km i pomakni koliko ide, bez skretanja */
 function nudge(o,km){o.res=(o.res||0)+km;let g=0;while(o.pos!==FIN&&F[o.pos].alt==null&&!F[o.pos].stop&&o.res>=F[o.pos].km&&g++<50){o.res-=F[o.pos].km;o.pos=F[o.pos].next;if(F[o.pos].stop){o.res=0;break}}}
 function walk(p,n,done){const dir=Math.sign(n);let left=Math.abs(n);
+  G.driving=p;const fin=done;done=()=>{G.driving=null;drawPawns();fin()};
   const tick=()=>{if(left<=0||(dir>0&&p.pos===FIN)||(dir<0&&p.pos<=0)){done();return}
     if(dir>0&&F[p.pos].alt!=null&&!p.choice&&p===act()){askRoute(p,tick);return}
     p.pos=dir>0?nextOf(p):prevOf(p);left--;step();drawPawns();
     if(dir>0&&F[p.pos].stop&&left>0){left=0}
-    later(tick,300)};tick()}
+    later(tick,650)};tick()}
 function askRoute(p,cont){G.phase="route";G.msg=`${p.name} bira put: dalje kroz Hrvatsku ili prečicom preko Bosne?`;G.routeCont=cont;bcast();
   G.routeT=later(()=>pickRoute("hr"),25000)}
 function pickRoute(r){if(G.phase!=="route")return;clearTimeout(G.routeT);const p=act();p.choice=r==="bih"?"bih":"hr";
@@ -297,10 +307,15 @@ function land(p,byDie){if(win())return;const f=F[p.pos];let pre="";
       else drive(p,c[1],()=>{if(!win())endTurn()})},3400);return}
   if(pre){event(pre,endTurn);return}
   endTurn()}
-function pickQ(cat,diff){const pool=d=>QS.map((q,i)=>[q,i]).filter(([q,i])=>q[0]===cat&&q[1]===d&&!G.used.has(i));
-  let c=pool(diff);if(!c.length)c=[1,2,3].flatMap(pool);if(!c.length){QS.forEach((q,i)=>{if(q[0]===cat)G.used.delete(i)});c=pool(diff)}
-  const [q,i]=c[Math.floor(Math.random()*c.length)];G.used.add(i);
-  const opts=q.slice(3,7).map((t,k)=>({t,k})).sort(()=>Math.random()-.5);
+/* iskorištena pitanja pamte se trajno na TV-u (i između partija), a ponavljaju se tek kad se potroše sva iz te kategorije */
+const USED=(()=>{try{return new Set(JSON.parse(localStorage.getItem("put_iskoristena")||"[]"))}catch(e){return new Set()}})();
+const saveUsed=()=>{try{localStorage.setItem("put_iskoristena",JSON.stringify([...USED]))}catch(e){}};
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function pickQ(cat,diff){const pool=d=>QS.filter(q=>q[0]===cat&&q[1]===d&&!USED.has(q[2]));
+  let c=pool(diff);if(!c.length)c=[1,2,3].flatMap(pool);
+  if(!c.length){QS.forEach(q=>{if(q[0]===cat)USED.delete(q[2])});c=pool(diff)}
+  const q=c[Math.floor(Math.random()*c.length)];USED.add(q[2]);saveUsed();
+  const opts=shuffle(q.slice(3,7).map((t,k)=>({t,k})));
   return{cat,diff,text:q[2],opts:opts.map(o=>o.t),correct:opts.findIndex(o=>o.k===0)}}
 function ask(cat,diff){const q=pickQ(cat,diff);G.q={...q,answers:{},end:Date.now()+20000};G.phase="question";G.msg="";bcast();
   const tick=()=>{if(G.phase!=="question")return;if(Date.now()>=G.q.end){reveal();return}renderEv();later(tick,250)};later(tick,250)}
@@ -349,9 +364,7 @@ $("#bStart").onclick=()=>{unlock();if(!online().length){$("#net").textContent="P
   G.P=G.P.filter(p=>p.online);G.P.forEach(p=>{p.pos=0;p.skip=0;p.res=0;p.st=ST()});G.log=[];G.turn=0;wake();show("play","#bSkip");drawMap();startTurn()};
 $("#bSkip").onclick=()=>{if(G.phase!=="end"){clearT();nextTurn()}};
 $("#bEnd").onclick=()=>{if(G.phase!=="end")end()};
-$("#bAgain").onclick=()=>{G.P=G.P.filter(p=>p.online);G.P.forEach(p=>{p.pos=0;p.skip=0;p.res=0;p.st=ST()});G.log=[];G.turn=0;G.used.clear();show("play","#bSkip");drawMap();startTurn()};
-function drawLen(){$("#len").innerHTML=LEN.map(([k,n])=>`<button class="btn" data-k="${k}" aria-pressed="${k===KM}">${n} igra · ${k} km po točkici</button>`).join("")}
-drawLen();$("#len").addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(!b)return;KM=+b.dataset.k;try{localStorage.setItem("put_km",KM)}catch(err){}drawLen();$(`#len [data-k="${KM}"]`).focus()});
+$("#bAgain").onclick=()=>{G.P=G.P.filter(p=>p.online);G.P.forEach(p=>{p.pos=0;p.skip=0;p.res=0;p.st=ST()});G.log=[];G.turn=0;show("play","#bSkip");drawMap();startTurn()};
 startHost();show("lobby","#bStart");
 }
 </script>
