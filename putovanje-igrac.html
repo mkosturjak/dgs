@@ -146,7 +146,8 @@ function render(){const d=S,me=d.players[d.me]||{},mine=d.turn===d.me,cur=d.play
   if(d.t==="route"){if(!mine){B.innerHTML=`<p class="msg">${esc(d.msg)}</p>`;return}
     B.innerHTML=`<p class="big">Kojim putem dalje?</p><div class="opts"><button class="btn" data-r="hr"><b>A</b>Dalje kroz Hrvatsku – preko Zagreba i obale</button><button class="btn" data-r="bih"><b>B</b>Prečicom preko Bosne – kraće, ali granice…</button></div>`;
     B.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{tx({t:"route",r:b.dataset.r});buzz();B.innerHTML='<p class="big">Krećemo…</p>'});return}
-  if(d.t==="move"||d.t==="event"){B.innerHTML=`${d.die&&d.t==="move"?dieHTML(d.die):""}<p class="msg">${esc(d.msg)}</p>`;return}
+  if(d.t==="move"||d.t==="event"){B.innerHTML=`${d.die&&d.t==="move"?dieHTML(d.die):""}<p class="msg">${esc(d.msg)}</p>${d.t==="event"&&mine?'<button class="btn main" id="bOk" style="margin-top:16px">U redu ▶</button>':""}`;
+    const o=$("#bOk");if(o)o.onclick=()=>{tx({t:"ok"});buzz();o.disabled=true;o.textContent="…"};return}
   if(d.t==="choose"){if(!mine){B.innerHTML=`<p class="msg">${esc(d.msg)}</p><p class="mut">Kad ${esc(cur.name)} odabere, i ti možeš odgovoriti za +25 km.</p>`;return}
     B.innerHTML=`<p class="big">Odaberi kategoriju</p><div class="grid">${d.cats.map(c=>`<button class="btn ${pickCat===c?"sel":""}" data-c="${esc(c)}">${esc(c)}</button>`).join("")}</div>
       ${pickCat?`<div class="lbl">Težina pitanja</div><div class="opts">${[1,2,3].map(x=>`<button class="btn" data-d="${x}"><b>${DIFF[x][0]}</b>${DIFF[x][1]}</button>`).join("")}</div>`:""}`;
@@ -158,7 +159,8 @@ function render(){const d=S,me=d.players[d.me]||{},mine=d.turn===d.me,cur=d.play
       ${d.t==="question"?`<div class="timer"><i id="tm"></i></div>`:""}<p class="big">${esc(Q.text)}</p>
       <div class="opts">${Q.opts.map((o,i)=>`<button class="btn ${rev?(i===rev.correct?"ok":my===i?"bad":""):""} ${my===i?"pick":""}" data-i="${i}" ${my!=null||rev?"disabled":""}><b>${"ABCD"[i]}</b>${esc(o)}</button>`).join("")}</div>
       ${rev?`<div class="res ${rev.mine&&rev.mine.ok?"ok":"bad"}">${rev.mine?(rev.mine.ok?`Točno! ${rev.mine.move>0?"+"+rev.mine.move+" km":""}`:`Netočno.${rev.mine.move<0?" "+rev.mine.move+" km":""}`):"Bez odgovora."}</div><p class="mut">${esc(rev.text)}</p>`
-        :my!=null?`<p class="mut">Odgovor poslan. Čekamo ostale…</p>`:""}`;
+        :my!=null?`<p class="mut">Odgovor poslan. Čekamo ostale…</p>`:""}${rev&&mine?'<button class="btn main" id="bOk" style="margin-top:14px">Dalje ▶</button>':""}`;
+    const o=$("#bOk");if(o)o.onclick=()=>{tx({t:"ok"});buzz();o.disabled=true;o.textContent="…"};
     B.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{if(S.q.mine!=null)return;S.q.mine=+b.dataset.i;tx({t:"ans",i:+b.dataset.i});buzz();render()});
     if(d.t==="question"){const t=()=>{const el=$("#tm");if(!el)return;el.style.width=Math.max(0,(qEnd-Date.now())/200)+"%"};t();qT=setInterval(t,250)}
     return}
