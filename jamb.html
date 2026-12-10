@@ -101,8 +101,10 @@ body{margin:0;background:radial-gradient(120vmax 80vmax at 20% 0%,var(--bg2),var
   <div class="menu"><button class="btn main" id="bAgain">Nova igra</button><button class="btn" id="bHome2">← Sve igre</button></div>
 </section>
 
-<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<script src="qrcode.js"></script>
+<script>window.qrcode||document.write('<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"><\/script>')</script>
+<script src="peerjs.min.js"></script>
+<script>window.Peer||document.write('<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"><\/script>')</script>
 <script src="jamb-pravila.js"></script>
 <script>
 {

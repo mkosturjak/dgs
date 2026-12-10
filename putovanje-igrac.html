@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Putovanje – igrač</title>
+<meta name="claude:search" content="Mobilni kontroler za igru Putovanje po Hrvatskoj: igrač baca kockicu, bira kategoriju i težinu pitanja i odgovara na kviz pitanja s četiri ponuđena odgovora dok mu figura putuje po karti na TV-u.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;900&family=Caveat:wght@700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: brzo, palcem, veselo
+   IDEA: putna karta u džepu
+   PICTURE: velika kockica ili pitanje s četiri velika gumba
+   COLOUR and TYPE: tinta #191c45, papir #fbf8ef, rajčica #ff5a36; Rubik + Caveat
+   LAYOUT: jedan stupac, traka s mjestom gore */
+:root{color-scheme:dark;--bg:#191c45;--ink:#fbf8ef;--paper:#fbf8ef;--blue:#2a2f7a;--acc:#ff5a36;--ok:#1a9a5c;--mut:#a9acd6;--grid:#dfe7f2;--me:#ff5a36}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.4 Rubik,system-ui,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);min-height:100vh}
+.scr{display:none;padding:14px 14px 40px;max-width:560px;margin:0 auto}.scr.on{display:block}
+h1{font:900 32px/1.05 Rubik,system-ui,sans-serif;margin:8px 0 16px}h1 em{font-style:normal;color:var(--acc)}
+.hand{font-family:Caveat,cursive;font-weight:700}
+.btn{font:700 18px/1.15 Rubik,system-ui,sans-serif;border:0;border-radius:14px;padding:16px 18px;min-height:54px;background:#ffffff1c;color:var(--ink);cursor:pointer;width:100%}
+.btn.main{background:var(--acc);color:#fff}.btn:disabled{opacity:.4}.btn.sel{background:#fff;color:var(--blue);box-shadow:0 0 0 3px var(--acc)}
+input{font:600 18px Rubik,system-ui,sans-serif;width:100%;padding:13px 14px;border-radius:10px;border:2px solid #c9d3e6;background:#fff;color:var(--blue)}input:focus{outline:none;border-color:var(--blue)}
+.paper{background:var(--paper);color:var(--blue);border-radius:14px;padding:16px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:22px 22px;box-shadow:0 6px 0 #0004}
+.mut{color:var(--mut)}
+#status{position:fixed;top:0;left:0;right:0;background:var(--acc);color:#fff;text-align:center;font-weight:700;font-size:14px;padding:6px;display:none;z-index:9}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="status"></div>
+
+<section id="join" class="scr on">
+  <h1>Putovanje po <em>Hrvatskoj</em></h1>
+  <div class="paper" style="display:grid;gap:12px">
+    <label class="hand" for="nm" style="font-size:26px">Tvoje ime</label>
+    <input id="nm" maxlength="16" autocomplete="nickname" placeholder="npr. Ana">
+    <label class="hand" for="cd" style="font-size:26px">Kod igre s TV-a</label>
+    <input id="cd" maxlength="5" autocapitalize="characters" placeholder="ABCDE" style="text-transform:uppercase;letter-spacing:.2em">
+    <div class="hand" style="font-size:26px">Tvoja figurica</div>
+    <div class="skins" id="jsk"></div>
+  </div>
+  <p class="mut" id="jmsg">Skeniraj QR kod na TV-u ili upiši kod.</p>
+  <button class="btn main" id="bJoin">Uđi u igru</button>
+</section>
+
+<style>
+.skins{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.skins button{all:unset;cursor:pointer;display:grid;justify-items:center;gap:4px;font-size:12px;font-weight:700;color:var(--blue);text-align:center;padding:6px 2px;border-radius:10px}
+.skins button i{width:38px;height:38px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px #c9d3e6;display:grid;place-items:center;font:900 13px Rubik,sans-serif;font-style:normal;color:#fff;text-shadow:0 0 3px #14173d}
+.skins button.on{background:#fff3c4}.skins button.on i{box-shadow:0 0 0 3px var(--acc)}.skins button:disabled{opacity:.3;cursor:default}
+#game .skins button{color:var(--ink)}#game .skins button.on{background:#ffffff22}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:14px}.top .d{width:22px;height:22px;border-radius:50%;border:3px solid #fff;background:var(--me);flex:none}
+.top b{font:900 20px/1.1 Rubik,system-ui,sans-serif;flex:1}.top span{color:var(--mut);font-size:14px;text-align:right}
+.track{height:10px;border-radius:6px;background:#ffffff1a;overflow:hidden;margin:-6px 0 16px}.track i{display:block;height:100%;background:var(--me);transition:width .4s}
+.big{font:900 26px/1.2 Rubik,system-ui,sans-serif;margin:6px 0 16px;text-wrap:balance}
+.msg{font-size:18px;font-weight:600;line-height:1.4}
+.die{width:150px;aspect-ratio:1;border-radius:24%;border:0;margin:10px auto 18px;background:linear-gradient(145deg,#fffdf6,#e9e2cf);box-shadow:inset 0 -6px 0 #d3c9ad,0 10px 16px #0008;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:24px;gap:6px;cursor:pointer}
+.die i{border-radius:50%}.die i.on{background:radial-gradient(circle at 35% 35%,#3a3f8a,#14173d)}.die:active{transform:scale(.95)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.lbl{font-size:14px;color:var(--mut);margin:4px 0 8px;font-weight:700}
+.opts{display:grid;gap:10px}.opts .btn{text-align:left;background:#fff;color:var(--blue)}.opts .btn b{color:var(--acc);margin-right:10px}
+.opts .btn.ok{background:#5fd39a;color:#0b3b22}.opts .btn.bad{background:#ff8c73;color:#3b0b00}.opts .btn.pick{box-shadow:0 0 0 4px var(--acc)}
+.timer{height:8px;border-radius:5px;background:#ffffff1a;overflow:hidden;margin:0 0 14px}.timer i{display:block;height:100%;background:var(--acc);transition:width .25s linear}
+.pl{display:grid;gap:6px;margin-top:20px}.pl div{display:flex;align-items:center;gap:10px;background:#ffffff12;border-radius:10px;padding:8px 12px;font-size:15px}.pl i{width:14px;height:14px;border-radius:50%;flex:none}.pl span{flex:1}.pl small{color:var(--mut)}
+.res{border-radius:14px;padding:14px;font-weight:700;margin-top:14px}.res.ok{background:#1a9a5c}.res.bad{background:#b8401f}
+</style>
+<section id="game" class="scr">
+  <div class="top"><i class="d"></i><b id="gName"></b><span id="gPos"></span></div>
+  <div class="track"><i id="gTrack" style="width:0"></i></div>
+  <div id="gBody"></div>
+  <div class="pl" id="gPl"></div>
+</section>
+
+<script src="peerjs.min.js"></script>
+<script>window.Peer||document.write('<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"><\/script>')</script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const LS={get(k,d){try{return localStorage.getItem(k)??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let pid="";try{pid=sessionStorage.getItem("put_pid")||""}catch(e){}
+if(!pid){pid="p"+Math.random().toString(36).slice(2,10)+Date.now().toString(36);try{sessionStorage.setItem("put_pid",pid)}catch(e){}}
+const q=new URLSearchParams(location.search);
+$("#nm").value=LS.get("dgs_name","");$("#cd").value=(q.get("c")||"").toUpperCase();
+function show(id){if(!$("#"+id).classList.contains("on")){document.querySelectorAll(".scr").forEach(s=>s.classList.toggle("on",s.id===id));scrollTo(0,0)}}
+function status(t){const s=$("#status");s.textContent=t||"";s.style.display=t?"block":"none"}
+let wl=null;async function wake(){try{wl=await navigator.wakeLock?.request("screen")}catch(e){}}
+const buzz=(n=30)=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
+const PIPS={1:[5],2:[1,9],3:[1,5,9],4:[1,3,7,9],5:[1,3,5,7,9],6:[1,3,4,6,7,9]};
+const dieHTML=(v,id)=>`<button class="die" ${id?`id="${id}"`:""} aria-label="kockica">${[1,2,3,4,5,6,7,8,9].map(i=>`<i class="${(PIPS[v]||[]).includes(i)?"on":""}"></i>`).join("")}</button>`;
+const SK=[["c1","Narančasta","#ff5a36"],["c2","Plava","#2a9df4"],["c3","Zelena","#2fb36f"],["c4","Žuta","#f2b705"],["c5","Ljubičasta","#9b5cf6"],["c6","Roza","#ff5fb2"],
+ ["rb10","Crveno-plava 10","repeating-linear-gradient(90deg,#1f4fbf 0 12%,#d7261e 12% 28%,#1f4fbf 28% 40%)"],["sah","Šahovnica","repeating-conic-gradient(#d7261e 0 25%,#fff 0 50%) 0 0/40% 40%"],["z31","Zelena 31","#006400"]].map(([id,name,bg])=>({id,name,bg}));
+let mySkin=LS.get("put_skin","c1");
+const skinBtns=(list,sel,taken)=>list.map(s=>`<button type="button" data-s="${s.id}" class="${s.id===sel?"on":""}" ${taken&&taken.has(s.id)?"disabled":""}><i style="background:${s.bg}">${{rb10:"10",z31:"31"}[s.id]||""}</i>${esc(s.name)}</button>`).join("");
+function drawJoinSkins(){$("#jsk").innerHTML=skinBtns(SK,mySkin)}
+const DIFF={1:["Lako","+25 km"],2:["Srednje","+50 km / krivo −25 km"],3:["Teško","+100 km / krivo −50 km"]};
+
+/* ---------- veza ---------- */
+let peer=null,conn=null,code="",name="",joined=false,retryT=0;
+$("#bJoin").onclick=()=>{name=$("#nm").value.trim().slice(0,16);code=$("#cd").value.trim().toUpperCase();
+  if(!name){$("#jmsg").textContent="Upiši ime.";$("#nm").focus();return}
+  if(code.length<5){$("#jmsg").textContent="Upiši kod od 5 znakova s TV-a.";$("#cd").focus();return}
+  if(!window.Peer){$("#jmsg").textContent="Ne mogu učitati biblioteku za povezivanje — provjeri internet.";return}
+  LS.set("dgs_name",name);joined=true;wake();$("#gName").textContent=name;$("#gBody").innerHTML='<p class="msg">Spajam se na TV…</p>';show("game");connect()};
+function connect(){clearTimeout(retryT);
+  const go=()=>{try{conn&&conn.close()}catch(e){}conn=peer.connect("put-"+code,{reliable:true});const c=conn;let opened=false;
+    c.on("open",()=>{opened=true;status("");c.send({t:"hello",pid,name,skin:mySkin})});c.on("data",d=>{if(c===conn)onState(d)});
+    c.on("close",()=>{if(c===conn)lost()});c.on("error",()=>{if(c===conn)lost()});setTimeout(()=>{if(!opened&&c===conn)lost()},8000)};
+  if(peer&&!peer.destroyed&&peer.open)go();
+  else{try{peer&&peer.destroy()}catch(e){}peer=new Peer({debug:0});peer.on("open",go);
+    peer.on("error",e=>{if(e.type==="peer-unavailable"){status("TV s kodom "+code+" nije pronađen. Provjeri kod.");retryT=setTimeout(connect,4000)}else lost()});
+    peer.on("disconnected",()=>{try{peer.reconnect()}catch(e){}})}}
+function lost(){if(!joined)return;status("Veza prekinuta — spajam ponovno…");clearTimeout(retryT);retryT=setTimeout(connect,2000)}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&joined){wake();if(!conn||!conn.open)connect()}});
+const tx=m=>{try{conn&&conn.open&&conn.send(m)}catch(e){}};
+
+/* ---------- igra ---------- */
+let S=null,pickCat=null,qEnd=0,qT=0,lastPhaseKey="";
+function onState(d){if(!d||typeof d!=="object")return;
+  if(d.t==="full"){joined=false;$("#gBody").innerHTML=`<p class="msg">${esc(d.msg)}</p>`;return}
+  S=d;render()}
+function render(){const d=S,me=d.players[d.me]||{},mine=d.turn===d.me,cur=d.players[d.turn]||{},B=$("#gBody");
+  document.documentElement.style.setProperty("--me",me.color||"#ff5a36");$(".top .d").style.background=me.bg||me.color||"";
+  $("#gName").textContent=me.name||name;const km=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,".");
+  $("#gPos").textContent=me.field?`${me.field} · ${me.left?"još "+km(me.left)+" km":"cilj"}${me.res?" · rezerva "+me.res+" km":""}`:"";
+  $("#gTrack").style.width=(d.last?(me.pos||0)/d.last*100:0)+"%";
+  $("#gPl").innerHTML=d.t==="lobby"?"":d.players.map((p,i)=>`<div><i style="background:${p.bg||p.color}"></i><span>${esc(p.name)}${i===d.turn?" ◂":""}</span><small>${esc(p.field)}</small></div>`).join("");
+  const key=d.t+"|"+d.turn+"|"+(d.q?d.q.text:"");if(key!==lastPhaseKey){if(mine&&(d.t==="roll"||d.t==="choose")&&lastPhaseKey)buzz(60);lastPhaseKey=key;pickCat=null}
+  clearInterval(qT);
+  if(d.t==="lobby"){if(me.skin){mySkin=me.skin;LS.set("put_skin",mySkin)}const taken=new Set(d.players.filter((p,i)=>i!==d.me).map(p=>p.skin));
+    B.innerHTML=`<p class="big">Čekamo da domaćin krene na put…</p><div class="lbl">Tvoja figurica (možeš promijeniti)</div><div class="skins">${skinBtns(d.skins||SK,mySkin,taken)}</div>
+      <div class="pl">${d.players.map(p=>`<div><i style="background:${p.bg||p.color}"></i><span>${esc(p.name)}</span></div>`).join("")}</div>`;
+    B.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{if(b.disabled)return;mySkin=b.dataset.s;LS.set("put_skin",mySkin);tx({t:"skin",id:mySkin});buzz()});return}
+  if(d.t==="end"){const b=[...d.players].sort((a,b)=>b.pos-a.pos),s=d.st||{},mine=(d.aw||[]).filter(a=>a.who.includes(me.name));
+    const km=n=>String(Math.round(n||0)).replace(/\B(?=(\d{3})+(?!\d))/g,".")+" km";
+    B.innerHTML=`<p class="big">Pobjednik: ${esc(b[0].name)} – prvi u Dubrovniku!</p>
+      ${mine.length?`<div class="res ok">Tvoje nagrade: ${mine.map(a=>esc(a.t)).join(", ")}</div>`:""}
+      <div class="pl"><div><span>Točni odgovori</span><small>${s.ok||0} / ${s.ans||0}</small></div><div><span>Teška pitanja</span><small>${s.hard||0}</small></div>
+      <div><span>Propušteni krugovi</span><small>${s.stops||0}</small></div><div><span>Sustizanja</span><small>${s.bumps||0}</small></div>
+      <div><span>Prečaci i sreća</span><small>${km(s.lucky)}</small></div><div><span>Najduža vožnja</span><small>${km(s.maxDrive)}</small></div></div>
+      <p class="mut">Nova igra kreće s TV-a.</p>`;return}
+  if(d.t==="roll"){B.innerHTML=mine?`<p class="big">Tvoj potez!</p>${dieHTML(6,"bRoll")}<button class="btn main" id="bRoll2">Baci kockicu</button>`
+      :`<p class="big">${esc(cur.name)} baca kockicu…</p><p class="mut">Gledaj na TV-u.</p>`;
+    if(mine){$("#bRoll").onclick=$("#bRoll2").onclick=()=>{tx({t:"roll"});buzz();B.innerHTML='<p class="big">Bacam…</p>'}}return}
+  if(d.t==="route"){if(!mine){B.innerHTML=`<p class="msg">${esc(d.msg)}</p>`;return}
+    B.innerHTML=`<p class="big">Kojim putem dalje?</p><div class="opts"><button class="btn" data-r="hr"><b>A</b>Dalje kroz Hrvatsku – preko Zagreba i obale</button><button class="btn" data-r="bih"><b>B</b>Prečicom preko Bosne – kraće, ali granice…</button></div>`;
+    B.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{tx({t:"route",r:b.dataset.r});buzz();B.innerHTML='<p class="big">Krećemo…</p>'});return}
+  if(d.t==="move"||d.t==="event"){B.innerHTML=`${d.die&&d.t==="move"?dieHTML(d.die):""}<p class="msg">${esc(d.msg)}</p>`;return}
+  if(d.t==="choose"){if(!mine){B.innerHTML=`<p class="msg">${esc(d.msg)}</p><p class="mut">Kad ${esc(cur.name)} odabere, i ti možeš odgovoriti za +25 km.</p>`;return}
+    B.innerHTML=`<p class="big">Odaberi kategoriju</p><div class="grid">${d.cats.map(c=>`<button class="btn ${pickCat===c?"sel":""}" data-c="${esc(c)}">${esc(c)}</button>`).join("")}</div>
+      ${pickCat?`<div class="lbl">Težina pitanja</div><div class="opts">${[1,2,3].map(x=>`<button class="btn" data-d="${x}"><b>${DIFF[x][0]}</b>${DIFF[x][1]}</button>`).join("")}</div>`:""}`;
+    B.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{pickCat=b.dataset.c;render();const t=B.querySelector("[data-d]");t&&t.scrollIntoView({behavior:"smooth",block:"center"})});
+    B.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{tx({t:"pick",cat:pickCat,diff:+b.dataset.d});buzz();B.innerHTML='<p class="big">Stiže pitanje…</p>'});return}
+  if((d.t==="question"||d.t==="reveal")&&d.q){const Q=d.q,rev=d.t==="reveal"?d.rev:null,my=Q.mine;
+    if(d.t==="question")qEnd=Date.now()+Q.left;
+    B.innerHTML=`<div class="lbl">${mine?"Tvoje pitanje":"Pitanje za "+esc(cur.name)+" – točno = +25 km i tebi"} · ${esc(Q.cat)} · ${DIFF[Q.diff][0]}</div>
+      ${d.t==="question"?`<div class="timer"><i id="tm"></i></div>`:""}<p class="big">${esc(Q.text)}</p>
+      <div class="opts">${Q.opts.map((o,i)=>`<button class="btn ${rev?(i===rev.correct?"ok":my===i?"bad":""):""} ${my===i?"pick":""}" data-i="${i}" ${my!=null||rev?"disabled":""}><b>${"ABCD"[i]}</b>${esc(o)}</button>`).join("")}</div>
+      ${rev?`<div class="res ${rev.mine&&rev.mine.ok?"ok":"bad"}">${rev.mine?(rev.mine.ok?`Točno! ${rev.mine.move>0?"+"+rev.mine.move+" km":""}`:`Netočno.${rev.mine.move<0?" "+rev.mine.move+" km":""}`):"Bez odgovora."}</div><p class="mut">${esc(rev.text)}</p>`
+        :my!=null?`<p class="mut">Odgovor poslan. Čekamo ostale…</p>`:""}`;
+    B.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{if(S.q.mine!=null)return;S.q.mine=+b.dataset.i;tx({t:"ans",i:+b.dataset.i});buzz();render()});
+    if(d.t==="question"){const t=()=>{const el=$("#tm");if(!el)return;el.style.width=Math.max(0,(qEnd-Date.now())/200)+"%"};t();qT=setInterval(t,250)}
+    return}
+  B.innerHTML=`<p class="msg">${esc(d.msg||"")}</p>`}
+drawJoinSkins();$("#jsk").addEventListener("click",e=>{const b=e.target.closest("[data-s]");if(!b)return;mySkin=b.dataset.s;LS.set("put_skin",mySkin);drawJoinSkins()});
+if(q.get("c")&&$("#nm").value)$("#bJoin").focus();
+}
+</script>
+</body>
+</html>
