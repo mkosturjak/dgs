@@ -105,6 +105,7 @@ body{margin:0;background:radial-gradient(120vmax 80vmax at 20% 0%,var(--bg2),var
 <script>window.qrcode||document.write('<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"><\/script>')</script>
 <script src="peerjs.min.js"></script>
 <script>window.Peer||document.write('<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"><\/script>')</script>
+<script src="daljinski.js"></script>
 <script src="jamb-pravila.js"></script>
 <script>
 {
@@ -123,7 +124,7 @@ addEventListener("keydown",e=>{const k=e.key,c=e.keyCode;
   if(k==="ArrowLeft"){move(-1,0);e.preventDefault()}else if(k==="ArrowRight"){move(1,0);e.preventDefault()}
   else if(k==="ArrowUp"){move(0,-1);e.preventDefault()}else if(k==="ArrowDown"){move(0,1);e.preventDefault()}
   else if(k==="Escape"||k==="Backspace"||k==="GoBack"||k==="BrowserBack"||c===10009||c===461){e.preventDefault();if(cur==="lobby"||cur==="end")goHome()}});
-function goHome(){try{peer&&peer.destroy()}catch(e){}location.href="index.html"}
+function goHome(){if(window.DALJ){DALJ.go("hub");return}try{peer&&peer.destroy()}catch(e){}location.href="index.html"}
 $("#bHome").onclick=goHome;$("#bHome2").onclick=goHome;
 $("#bFull").onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}};
 $("#deco").innerHTML=[5,3,6,1,4].map(v=>J.dieHTML(v)).join("");
@@ -155,7 +156,7 @@ function bcast(){G.P.forEach(p=>send(p,stateFor(p)));render()}
 function genCode(){const A="ABCDEFGHJKMNPQRSTUVWXYZ23456789";let s="";for(let i=0;i<5;i++)s+=A[Math.floor(Math.random()*A.length)];return s}
 function startHost(){
   if(!window.Peer){$("#net").textContent="Biblioteka za povezivanje nije učitana — provjeri internet na TV-u.";return}
-  code=genCode();$("#code").textContent=code;
+  code=(window.DALJ_K&&DALJ_K())||genCode();$("#code").textContent=code;
   peer=new Peer("jamb-"+code,{debug:0});
   peer.on("open",()=>{const url=new URL("jamb-igrac.html?c="+code,location.href).href;$("#url").textContent=url.replace(/^https?:\/\//,"");
     try{const q=qrcode(0,"M");q.addData(url);q.make();$("#qr").innerHTML=q.createSvgTag({cellSize:8,margin:2,scalable:true})}catch(e){$("#qr").textContent="QR nije dostupan — upiši adresu"}});

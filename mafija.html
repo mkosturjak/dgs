@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mafija</title>
+<meta name="claude:search" content="Igra Mafija za TV i mobitele: svaki igrač tajno dobije ulogu na mobitelu (mafija, doktor, detektiv ili građanin). Noću mafija bira žrtvu, doktor spašava, detektiv istražuje; danju svi raspravljaju i glasaju koga izbaciti. TV vodi igru umjesto pripovjedača.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;900&family=Caveat:wght@700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: napeto, šaptom noću, glasno danju
+   IDEA: mali grad u kojem se nitko ne smije vjerovati
+   PICTURE: papir s porukom pripovjedača i kartice stanovnika grada
+   COLOUR and TYPE: tinta #191c45, papir #fbf8ef, rajčica #ff5a36; Rubik 900 + Caveat
+   LAYOUT: 16:9; poruka pripovjedača lijevo, stanovnici desno */
+:root{color-scheme:dark;--bg:#191c45;--bg2:#23275c;--ink:#fbf8ef;--paper:#fbf8ef;--blue:#2a2f7a;--acc:#ff5a36;--ok:#5fd39a;--mut:#a9acd6;--grid:#d8e3f0}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:radial-gradient(120vmax 80vmax at 20% 0%,var(--bg2),var(--bg));color:var(--ink);font:500 max(15px,2.3vmin)/1.35 Rubik,system-ui,sans-serif;overflow:hidden;transition:background 1.2s}
+body.night{background:radial-gradient(120vmax 80vmax at 20% 0%,#141634,#07081a)}
+.scr{display:none;height:100vh;padding:4vmin 5vmin}.scr.on{display:flex}
+.btn{font:700 max(15px,2.6vmin)/1 Rubik,system-ui,sans-serif;color:var(--ink);background:#ffffff14;border:.35vmin solid #ffffff30;border-radius:2vmin;padding:1.8vmin 3vmin;min-height:44px;cursor:pointer;transition:transform .12s;outline:none}
+.btn:focus{background:var(--ink);color:var(--bg);border-color:var(--acc);box-shadow:0 0 0 .7vmin var(--acc);transform:scale(1.06)}
+.btn.main{background:var(--acc);border-color:var(--acc);color:#fff}.btn.main:focus{background:#fff;color:var(--acc)}
+.paper{background:var(--paper);color:var(--blue);border-radius:2vmin;box-shadow:0 2vmin 0 #0005,0 4vmin 8vmin #0006}
+.hand{font-family:Caveat,cursive;font-weight:700}h2{font:900 max(24px,5.6vmin)/1 Rubik,system-ui,sans-serif;margin:0}
+.menu{display:flex;flex-wrap:wrap;gap:2vmin;align-items:center}.mut{color:var(--mut)}
+.dot{display:inline-block;width:2.4vmin;height:2.4vmin;border-radius:50%;border:.4vmin solid #fff;flex:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#lobby{display:none;gap:6vmin;align-items:center}#lobby.on{display:grid;grid-template-columns:auto minmax(0,1fr)}
+.qrc{padding:4vmin;display:grid;gap:2vmin;justify-items:center;transform:rotate(-1.5deg);background-image:linear-gradient(var(--grid) .25vmin,transparent .25vmin),linear-gradient(90deg,var(--grid) .25vmin,transparent .25vmin);background-size:5vmin 5vmin}
+#qr{width:min(52vmin,36vw);aspect-ratio:1;display:grid;place-items:center;background:#fff;border-radius:1vmin}#qr svg{width:100%;height:100%}
+.qrc .hand{font-size:max(18px,4.4vmin);line-height:1}
+.lob{display:flex;flex-direction:column;gap:2.2vmin}
+.code{font:900 max(30px,9vmin)/1 Rubik,system-ui,sans-serif;letter-spacing:.12em;color:var(--acc)}
+.url{color:var(--mut);font-size:max(13px,2vmin);overflow-wrap:anywhere}
+.opt .btn{font-size:max(14px,2.2vmin);padding:1.4vmin 2.2vmin}.opt .btn[aria-pressed=true]{border-color:var(--acc);background:#ff5a3633}
+.opt>span{color:var(--mut);font-weight:700;min-width:14vmin}
+.pls{display:flex;flex-wrap:wrap;gap:1.4vmin;min-height:6vmin}
+.pls span{display:flex;align-items:center;gap:1vmin;background:#ffffff18;border-radius:5vmin;padding:1vmin 2.4vmin 1vmin 1.2vmin;font-weight:700;font-size:max(15px,2.8vmin)}.pls span.off{opacity:.4}
+#roles{color:var(--mut)}#roles b{color:var(--ink)}
+</style>
+<section id="lobby" class="scr on">
+  <div class="paper qrc"><div id="qr">spajanje…</div><div class="hand">skeniraj mobitelom</div></div>
+  <div class="lob">
+    <h2>Mafija</h2>
+    <div class="mut">Svatko tajno dobije ulogu na mobitelu · noću mafija bira žrtvu, a danju grad glasa koga izbaciti · 4–12 igrača</div>
+    <div class="menu opt" id="oDisc"></div>
+    <div class="menu opt" id="oRev"></div>
+    <div>Kod igre: <div class="code" id="code">·····</div><div class="url" id="url"></div></div>
+    <div class="pls" id="lpl"><span class="off">još nitko…</span></div>
+    <div id="roles"></div>
+    <div id="net" class="url"></div>
+    <div class="menu"><button class="btn main" id="bStart">▶ Počni igru</button><button class="btn" id="bFull">Cijeli zaslon</button><button class="btn" id="bHome">← Sve igre</button></div>
+  </div>
+</section>
+
+<style>
+#play{display:none;gap:3vmin;padding:3vmin 3.5vmin}#play.on{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,60vmin)}
+.card{display:flex;flex-direction:column;gap:2.4vmin;padding:4.4vmin;min-height:0;overflow:hidden;transition:background 1.2s,color 1.2s;
+ background-image:linear-gradient(var(--grid) .25vmin,transparent .25vmin),linear-gradient(90deg,var(--grid) .25vmin,transparent .25vmin);background-size:5vmin 5vmin}
+body.night .card{background:#1d2050;color:var(--ink);background-image:none;box-shadow:0 2vmin 0 #0008,0 0 12vmin #3b3f9a55}
+.card .k{font-weight:700;color:#7a7fb0;font-size:max(14px,2.6vmin);text-transform:uppercase;letter-spacing:.08em}
+.card .h{font:900 max(28px,7.4vmin)/1.05 Rubik,system-ui,sans-serif;text-wrap:balance}
+.card .h em{font-style:normal;color:var(--acc)}
+.card .p{font-size:max(17px,3.2vmin);text-wrap:balance}
+.card .big{font:900 max(36px,11vmin)/1 Rubik,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--acc);margin-top:auto}
+.moon{width:14vmin;height:14vmin;border-radius:50%;box-shadow:inset -3.4vmin -1.2vmin 0 0 #f5e7b0;margin-bottom:1vmin;animation:fl 4s ease-in-out infinite}
+@keyframes fl{50%{transform:translateY(-1vmin)}}
+.tally{display:grid;gap:1.2vmin;margin-top:1vmin}.tally div{display:flex;gap:1.6vmin;align-items:baseline;font-size:max(16px,2.8vmin)}
+.tally b{font:900 max(18px,3.4vmin)/1 Rubik,system-ui,sans-serif;min-width:18vmin}.tally span{color:#5a5f9a}
+body.night .tally span{color:var(--mut)}
+.tally div.out b{color:var(--acc)}
+.side{display:flex;flex-direction:column;gap:2vmin;min-height:0}
+.town{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.2vmin;align-content:start}
+.town div{display:flex;align-items:center;gap:1.2vmin;background:#ffffff14;border-radius:1.6vmin;padding:1.3vmin 1.8vmin;font-weight:700;font-size:max(15px,2.6vmin);transition:opacity .6s}
+.town div span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.town div small{color:var(--mut);font-weight:500;font-size:max(12px,1.9vmin)}
+.town div.dead{opacity:.45}.town div.dead span{text-decoration:line-through}
+.town div.done::after{content:"✓";color:var(--ok)}
+.town div.off{outline:.3vmin dashed #ffffff40}
+.ctl{display:flex;gap:1.6vmin;flex-wrap:wrap;margin-top:auto}.ctl .btn{font-size:max(13px,2.1vmin);padding:1.4vmin 2.2vmin}
+.how{font-size:max(13px,2vmin);color:var(--mut);line-height:1.35}
+</style>
+<section id="play" class="scr">
+  <div class="paper card" id="card"></div>
+  <div class="side">
+    <h2 style="font-size:max(20px,3.8vmin)" id="dayTxt">Grad</h2>
+    <div class="town" id="town"></div>
+    <div class="how" id="how"></div>
+    <div class="ctl"><button class="btn" id="bSkip">Dalje</button><button class="btn" id="bEnd">Kraj igre</button><button class="btn" id="bMenu">Izbornik</button></div>
+  </div>
+</section>
+
+<style>
+#end{flex-direction:column;justify-content:center;gap:3vmin;overflow:auto}
+#end .big{font:900 max(36px,10vmin)/1 Rubik,system-ui,sans-serif;color:var(--acc)}
+#final{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.2vmin;max-width:150vmin}
+#final div{display:flex;align-items:center;gap:1.6vmin;background:#ffffff14;border-radius:1.6vmin;padding:1.4vmin 2.2vmin;font-size:max(15px,2.6vmin);font-weight:700}
+#final div.w{background:#ffffff30}#final span{flex:1}#final span.dot{flex:none}#final small{color:var(--mut);font-weight:500}
+</style>
+<section id="end" class="scr">
+  <h2 id="endTitle">Pobjeda!</h2><div class="big" id="winner"></div>
+  <div id="final"></div>
+  <div class="menu"><button class="btn main" id="bAgain">Nova igra</button><button class="btn" id="bHome2">← Sve igre</button></div>
+</section>
+
+<script src="qrcode.js"></script>
+<script>window.qrcode||document.write('<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"><\/script>')</script>
+<script src="peerjs.min.js"></script>
+<script>window.Peer||document.write('<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"><\/script>')</script>
+<script src="daljinski.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const COLORS=["#ff5a36","#2a9df4","#2fb36f","#f2b705","#9b5cf6","#ff5fb2","#14b8a6","#8a5a2b","#e11d48","#64748b","#84cc16","#f97316"];
+const ROLE={maf:"Mafija",doc:"Doktor",det:"Detektiv",cit:"Građanin"};
+const ROLES_S=60,NIGHT_S=60,VOTE_S=45,MIN=4,MAX=12;
+const DISC=[[90,"1:30"],[180,"3 min"],[300,"5 min"]];
+const LS={get(k,d){try{return localStorage.getItem(k)??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let DISC_S=+LS.get("maf_rasprava",180);if(!DISC.some(d=>d[0]===DISC_S))DISC_S=180;
+let REVEAL=LS.get("maf_otkrij","1")==="1";
+function setup(n){const m=n<=5?1:n<=8?2:3;return{maf:m,doc:n>=4?1:0,det:n>=5?1:0,cit:Math.max(0,n-m-(n>=4?1:0)-(n>=5?1:0))}}
+function drawOpts(){$("#oDisc").innerHTML=`<span>Rasprava</span>`+DISC.map(([k,n])=>`<button class="btn" data-d="${k}" aria-pressed="${k===DISC_S}">${n}</button>`).join("");
+  $("#oRev").innerHTML=`<span>Izbačenima</span><button class="btn" data-r="1" aria-pressed="${REVEAL}">otkrij ulogu</button><button class="btn" data-r="0" aria-pressed="${!REVEAL}">ne otkrivaj</button>`}
+drawOpts();
+$("#oDisc").addEventListener("click",e=>{const b=e.target.closest("[data-d]");if(!b)return;DISC_S=+b.dataset.d;LS.set("maf_rasprava",DISC_S);drawOpts()});
+$("#oRev").addEventListener("click",e=>{const b=e.target.closest("[data-r]");if(!b)return;REVEAL=b.dataset.r==="1";LS.set("maf_otkrij",REVEAL?"1":"0");drawOpts()});
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+/* ---------- ekrani i daljinski ---------- */
+let cur="lobby";
+function show(id,focusSel){document.querySelectorAll(".scr").forEach(s=>s.classList.toggle("on",s.id===id));cur=id;const f=focusSel?$(focusSel):document.querySelector(`#${id} .btn`);f&&f.focus()}
+function move(dx,dy){const all=[...document.querySelectorAll(`#${cur} .btn`)].filter(b=>b.offsetParent),a=document.activeElement;
+  if(!all.includes(a)){all[0]&&all[0].focus();return}
+  const r=a.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let best=null,bd=1e9;
+  for(const b of all){if(b===a)continue;const q=b.getBoundingClientRect(),x=q.left+q.width/2-cx,y=q.top+q.height/2-cy;const along=dx?x*dx:y*dy,across=dx?Math.abs(y):Math.abs(x);if(along<=4)continue;const d=along+across*2.5;if(d<bd){bd=d;best=b}}
+  best&&best.focus()}
+addEventListener("keydown",e=>{const k=e.key,c=e.keyCode;
+  if(k==="ArrowLeft"){move(-1,0);e.preventDefault()}else if(k==="ArrowRight"){move(1,0);e.preventDefault()}
+  else if(k==="ArrowUp"){move(0,-1);e.preventDefault()}else if(k==="ArrowDown"){move(0,1);e.preventDefault()}
+  else if(k==="Escape"||k==="Backspace"||k==="GoBack"||k==="BrowserBack"||c===10009||c===461){e.preventDefault();if(cur!=="play")goHome()}});
+function goHome(){if(window.DALJ){DALJ.go("hub");return}try{peer&&peer.destroy()}catch(e){}location.href="index.html"}
+$("#bHome").onclick=goHome;$("#bHome2").onclick=goHome;$("#bMenu").onclick=goHome;
+$("#bFull").onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}};
+let AC=null;function unlock(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){}}
+function tone(f,d,type="sine",v=.2){if(!AC)return;try{const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d)}catch(e){}}
+const owl=()=>[392,330].forEach((f,i)=>setTimeout(()=>tone(f,.5,"sine",.15),i*500)),rooster=()=>[523,659,784,988].forEach((f,i)=>setTimeout(()=>tone(f,.18,"triangle",.18),i*110)),
+  doom=()=>[196,165,131].forEach((f,i)=>setTimeout(()=>tone(f,.5,"sawtooth",.14),i*300)),tick=()=>tone(1100,.06,"square",.06),ding=()=>[880,1320].forEach((f,i)=>setTimeout(()=>tone(f,.15,"triangle",.18),i*90));
+addEventListener("pointerdown",unlock,{once:true});addEventListener("keydown",unlock,{once:true});
+let wl=null;async function wake(){try{wl=await navigator.wakeLock?.request("screen")}catch(e){}}
+
+/* ---------- stanje ---------- */
+const G={phase:"lobby",P:[],day:0,end:0,T:[],msg:null,vote:null,win:null};
+const later=(fn,ms)=>{const t=setTimeout(fn,ms);G.T.push(t);return t};const clearT=()=>{G.T.forEach(clearTimeout);G.T=[];clearInterval(G.iv)};
+let peer=null,code="";
+const online=()=>G.P.filter(p=>p.online),alive=()=>G.P.filter(p=>p.alive),mafia=()=>alive().filter(p=>p.role==="maf");
+const roleOf=p=>ROLE[p.role]||"";
+function send(p,m){try{if(p.conn&&p.conn.open)p.conn.send(m)}catch(e){}}
+function stateFor(p){const me=G.P.indexOf(p),isM=p.role==="maf",showAll=G.phase==="end";
+  return{t:G.phase,me,day:G.day,left:Math.max(0,G.end-Date.now()),msg:G.msg,
+    players:G.P.map((x,i)=>({name:x.name,color:x.color,alive:x.alive!==false,online:x.online,ready:!!x.ready,
+      role:showAll||x===p||(isM&&x.role==="maf")||(!x.alive&&x.shown)?x.role:null})),
+    role:p.role||null,alive:p.alive!==false,ready:!!p.ready,act:p.act??null,myVote:p.v??null,
+    mafPicks:isM&&G.phase==="night"?mafia().filter(m=>m!==p&&m.act!=null).map(m=>[m.name,G.P[m.act]?G.P[m.act].name:""]):null,
+    lastSave:p.role==="doc"?p.lastSave??null:null,checks:p.role==="det"?p.checks||[]:null,
+    vote:G.vote?G.vote.map(v=>v):null,win:G.win,setup:G.setup||null}}
+function bcast(){G.P.forEach(p=>send(p,stateFor(p)));render()}
+function genCode(){const A="ABCDEFGHJKMNPQRSTUVWXYZ23456789";let s="";for(let i=0;i<5;i++)s+=A[Math.floor(Math.random()*A.length)];return s}
+function startHost(){
+  if(!window.Peer){$("#net").textContent="Biblioteka za povezivanje nije učitana — provjeri internet na TV-u.";return}
+  code=(window.DALJ_K&&DALJ_K())||genCode();$("#code").textContent=code;peer=new Peer("maf-"+code,{debug:0});
+  peer.on("open",()=>{const url=new URL("mafija-igrac.html?c="+code,location.href).href;$("#url").textContent=url.replace(/^https?:\/\//,"");
+    try{const q=qrcode(0,"M");q.addData(url);q.make();$("#qr").innerHTML=q.createSvgTag({cellSize:8,margin:2,scalable:true})}catch(e){$("#qr").textContent="QR nije dostupan — upiši adresu"}});
+  peer.on("error",e=>{if(e.type==="unavailable-id"){peer.destroy();startHost()}else $("#net").textContent="Mreža: "+e.type+" (pokušavam ponovno)"});
+  peer.on("disconnected",()=>{setTimeout(()=>{try{peer&&!peer.destroyed&&peer.reconnect()}catch(e){}},1500)});
+  peer.on("connection",c=>{c.on("data",d=>onMsg(c,d));c.on("close",()=>{const p=G.P.find(p=>p.conn===c);if(p){p.online=false;p.conn=null;bcast();checkAll()}})});
+}
+function onMsg(c,d){if(!d||typeof d!=="object")return;
+  if(d.t==="hello"){const pid=String(d.pid||"").slice(0,40),name=String(d.name||"Igrač").trim().slice(0,14)||"Igrač";if(!pid)return;
+    let p=G.P.find(p=>p.pid===pid)||G.P.find(p=>!p.online&&p.name.toLowerCase()===name.toLowerCase());
+    if(!p){if(G.phase!=="lobby"){try{c.send({t:"full",msg:"Igra je već u tijeku. Pričekaj sljedeću."})}catch(e){}return}
+      if(G.P.length>=MAX){try{c.send({t:"full",msg:"Igra je puna (12 igrača)."})}catch(e){}return}
+      p={pid,name,color:COLORS[G.P.length%COLORS.length],alive:true};G.P.push(p)}
+    if(p.conn&&p.conn!==c)try{p.conn.close()}catch(e){}
+    p.pid=pid;p.conn=c;p.online=true;if(G.phase==="lobby")p.name=name;const go=()=>bcast();c.open?go():c.on("open",go);return}
+  const p=G.P.find(p=>p.conn===c);if(!p)return;
+  if(d.t==="ready"&&(G.phase==="roles"||G.phase==="day")&&p.alive){p.ready=true;bcast();checkAll()}
+  else if(d.t==="act"&&G.phase==="night"&&p.alive){const i=+d.i,t=G.P[i];if(!t||!t.alive)return;
+    if(p.role==="maf"&&t.role==="maf")return;if(p.role==="doc"&&p.lastSave===i)return;if(p.role==="det"&&(t===p||(p.checks||[]).some(c=>c[0]===t.name)))return;
+    if(p.role!=="maf"&&p.act!=null)return;
+    p.act=i;if(p.role==="det"){p.checks=[...(p.checks||[]),[t.name,t.role==="maf"]]}bcast();checkAll()}
+  else if(d.t==="vote"&&G.phase==="vote"&&p.alive&&p.v==null){const i=+d.i;if(i!==-1&&(!G.P[i]||!G.P[i].alive))return;p.v=i;bcast();checkAll()}
+}
+
+/* ---------- tijek ---------- */
+function startGame(){const P=shuffle(G.P.filter(p=>p.online)),n=P.length,s=setup(n);G.setup=s;
+  const deck=shuffle([...Array(s.maf).fill("maf"),...Array(s.doc).fill("doc"),...Array(s.det).fill("det"),...Array(s.cit).fill("cit")]);
+  G.P=G.P.filter(p=>p.online);G.P.forEach(p=>{p.role=deck[P.indexOf(p)];p.alive=true;p.shown=false;p.ready=false;p.act=null;p.v=null;p.lastSave=null;p.checks=[];p.diedAt=null});
+  G.day=0;G.win=null;G.vote=null;G.msg=null;G.phase="roles";G.end=Date.now()+ROLES_S*1000;document.body.classList.remove("night");show("play","#bSkip");bcast();
+  countdown(()=>startNight())}
+function countdown(done){clearInterval(G.iv);let last=-1;G.iv=setInterval(()=>{const left=Math.ceil((G.end-Date.now())/1000);if(left!==last){last=left;if(left<=5&&left>0)tick();renderCard()}if(left<=0){clearInterval(G.iv);done()}},250)}
+function checkAll(){const A=alive().filter(p=>p.online);if(!A.length)return;
+  if(G.phase==="roles"&&A.every(p=>p.ready)){clearT();startNight()}
+  else if(G.phase==="night"&&A.every(p=>p.act!=null))dawn();
+  else if(G.phase==="day"&&A.filter(p=>p.ready).length>A.length/2){clearT();startVote()}
+  else if(G.phase==="vote"&&A.every(p=>p.v!=null))tallyVote()}
+function startNight(){clearT();G.day++;G.vote=null;G.P.forEach(p=>{p.act=null;p.ready=false;p.v=null});G.phase="night";G.msg=null;document.body.classList.add("night");owl();
+  G.end=Date.now()+NIGHT_S*1000;bcast();countdown(dawn)}
+function dawn(){if(G.phase!=="night")return;clearT();
+  const picks={};mafia().forEach(m=>{if(m.act!=null&&G.P[m.act].alive&&G.P[m.act].role!=="maf")picks[m.act]=(picks[m.act]||0)+1});
+  const mx=Math.max(0,...Object.values(picks)),top=Object.keys(picks).filter(k=>picks[k]===mx).map(Number);
+  const target=top.length?top[Math.floor(Math.random()*top.length)]:null;
+  const doc=alive().find(p=>p.role==="doc");const saved=doc&&doc.act!=null?doc.act:null;if(doc)doc.lastSave=saved;
+  let msg;
+  if(target==null)msg={k:"quiet",t:"Mirna noć",p:"Mafija se noćas nije dogovorila. Nitko nije stradao."};
+  else if(target===saved)msg={k:"saved",t:"Doktor je spasio žrtvu!",p:"Mafija je noćas napala, ali doktor je stigao na vrijeme. Nitko nije stradao."};
+  else{const v=G.P[target];v.alive=false;v.diedAt=G.day;v.shown=REVEAL;msg={k:"dead",t:`Noćas je stradao <em>${esc(v.name)}</em>.`,p:REVEAL?`Uloga: <b>${roleOf(v)}</b>.`:"Uloga ostaje tajna."}}
+  G.msg=msg;G.phase="morning";document.body.classList.remove("night");msg.k==="dead"?doom():rooster();bcast();
+  later(()=>{if(checkWin())return;startDay()},7000)}
+function startDay(){clearT();G.P.forEach(p=>{p.ready=false;p.v=null});G.phase="day";G.end=Date.now()+DISC_S*1000;bcast();countdown(startVote)}
+function startVote(){if(G.phase!=="day")return;clearT();G.phase="vote";G.P.forEach(p=>p.v=null);G.end=Date.now()+VOTE_S*1000;ding();bcast();countdown(tallyVote)}
+function tallyVote(){if(G.phase!=="vote")return;clearT();const A=alive(),cnt={};A.forEach(p=>{const k=p.v==null?-1:p.v;cnt[k]=(cnt[k]||0)+1});
+  const rows=Object.keys(cnt).map(Number).map(k=>({i:k,n:cnt[k],by:A.filter(p=>(p.v==null?-1:p.v)===k).map(p=>p.name)})).sort((a,b)=>b.n-a.n);
+  const best=rows[0],tie=rows.filter(r=>r.n===best.n).length>1;let out=null;
+  if(best&&best.i!==-1&&!tie){out=G.P[best.i];out.alive=false;out.diedAt=G.day;out.shown=REVEAL}
+  G.vote=rows.map(r=>({name:r.i===-1?"Nitko / suzdržani":G.P[r.i].name,n:r.n,by:r.by,out:out&&r.i===G.P.indexOf(out)}));
+  G.msg=out?{k:"out",t:`Grad je izbacio <em>${esc(out.name)}</em>.`,p:REVEAL?`Uloga: <b>${roleOf(out)}</b>.`:"Uloga ostaje tajna."}
+    :{k:"none",t:tie?"Neriješeno – nitko nije izbačen.":"Grad je odlučio nikoga ne izbaciti.",p:"Noć se spušta…"};
+  G.phase="verdict";out?doom():tick();bcast();later(()=>{if(checkWin())return;startNight()},9000)}
+function checkWin(){const m=mafia().length,o=alive().length-m;
+  if(m===0){finish("grad");return true}if(m>=o){finish("maf");return true}return false}
+function finish(w){clearT();G.win=w;G.phase="end";document.body.classList.remove("night");bcast();
+  $("#endTitle").textContent=w==="grad"?"Grad je pobijedio!":w==="maf"?"Mafija je pobijedila!":"Igra je prekinuta";
+  $("#winner").textContent=w==="grad"?"Sva mafija je otkrivena":w==="maf"?"Mafija je preuzela grad":"Evo tko je bio tko";
+  $("#final").innerHTML=G.P.map(p=>`<div class="${w&&(w==="maf")===(p.role==="maf")?"w":""}"><span class="dot" style="background:${p.color}"></span><span>${esc(p.name)}<br><small>${roleOf(p)}${p.alive?"":" · ispada u "+p.diedAt+". krugu"}</small></span></div>`).join("");
+  w==="maf"?doom():rooster();show("end","#bAgain")}
+
+/* ---------- prikaz ---------- */
+function renderCard(){const c=$("#card"),left=Math.max(0,Math.ceil((G.end-Date.now())/1000)),mm=`${Math.floor(left/60)}:${String(left%60).padStart(2,"0")}`;
+  if(G.phase==="roles"){c.innerHTML=`<div class="k">Početak</div><div class="h">Svatko tajno pogleda svoju ulogu na mobitelu.</div>
+    <div class="p">Ne pokazuj mobitel nikome! Kad zapamtiš ulogu, dodirni „Spreman”.</div><div class="p" style="color:#5a5f9a">${setupTxt()}</div><div class="big">${left}</div>`;return}
+  if(G.phase==="night"){const done=alive().filter(p=>p.act!=null).length;c.innerHTML=`<div class="moon"></div><div class="k">Noć ${G.day}</div><div class="h">Grad spava…</div>
+    <div class="p">Svi gledaju u svoj mobitel i biraju – i građani, da se ne vidi tko je tko. Tišina, molim!</div><div class="p" style="color:var(--mut)">Gotovo: ${done}/${alive().length}</div><div class="big">${left}</div>`;return}
+  if(G.phase==="morning"){const m=G.msg;c.innerHTML=`<div class="k">Jutro ${G.day}</div><div class="h">${m.t}</div><div class="p">${m.p}</div>`;return}
+  if(G.phase==="day"){const ready=alive().filter(p=>p.ready).length;c.innerHTML=`<div class="k">Dan ${G.day} · rasprava</div><div class="h">Tko je od vas <em>mafija</em>?</div>
+    <div class="p">Razgovarajte, optužujte, branite se. Kad je više od pola spremno, kreće glasanje.</div><div class="p" style="color:#5a5f9a">Spremni za glasanje: ${ready}/${alive().length}</div><div class="big">${mm}</div>`;return}
+  if(G.phase==="vote"){const done=alive().filter(p=>p.v!=null).length;c.innerHTML=`<div class="k">Dan ${G.day} · glasanje</div><div class="h">Koga izbacujemo?</div>
+    <div class="p">Glasajte na mobitelu. Neriješeno znači da nitko ne ispada.</div><div class="p" style="color:#5a5f9a">Glasalo: ${done}/${alive().length}</div><div class="big">${left}</div>`;return}
+  if(G.phase==="verdict"){const m=G.msg;c.innerHTML=`<div class="k">Dan ${G.day} · presuda</div><div class="tally">${(G.vote||[]).map(v=>`<div class="${v.out?"out":""}"><b>${esc(v.name)} · ${v.n}</b><span>${v.by.map(esc).join(", ")}</span></div>`).join("")}</div>
+    <div class="h" style="margin-top:auto">${m.t}</div><div class="p">${m.p}</div>`;return}
+  c.innerHTML=""}
+function setupTxt(){const s=G.setup;if(!s)return"";return[`${s.maf}× mafija`,s.doc?"doktor":"",s.det?"detektiv":"",`${s.cit}× građanin`].filter(Boolean).join(" · ")}
+function render(){
+  if(G.phase==="lobby"){$("#lpl").innerHTML=G.P.length?G.P.map(p=>`<span class="${p.online?"":"off"}"><i class="dot" style="background:${p.color}"></i>${esc(p.name)}</span>`).join(""):`<span class="off">još nitko…</span>`;
+    const n=online().length,s=setup(n);$("#roles").innerHTML=n>=MIN?`Uloge za ${n} igrača: <b>${s.maf}× mafija</b>${s.doc?" · <b>doktor</b>":""}${s.det?" · <b>detektiv</b>":""} · <b>${s.cit}× građanin</b>`:`Treba još ${MIN-n} ${MIN-n===1?"igrač":"igrača"}.`;return}
+  if(G.phase==="end")return;
+  $("#dayTxt").textContent=G.phase==="roles"?"Stanovnici":G.phase==="night"?`Noć ${G.day}`:`Dan ${G.day}`;
+  const done=p=>(G.phase==="roles"||G.phase==="day")&&p.ready||G.phase==="night"&&p.act!=null||G.phase==="vote"&&p.v!=null;
+  $("#town").innerHTML=G.P.map(p=>`<div class="${p.alive?"":"dead"} ${p.alive&&done(p)?"done":""} ${p.online?"":"off"}"><i class="dot" style="background:${p.color}"></i><span>${esc(p.name)}${!p.alive?`<br><small>${p.shown?roleOf(p):"uloga tajna"}</small>`:""}</span></div>`).join("");
+  $("#how").innerHTML=`${setupTxt()}<br>Mafija pobjeđuje kad ih je koliko i ostalih. Grad pobjeđuje kad izbaci svu mafiju.`;
+  renderCard()}
+$("#bStart").onclick=()=>{unlock();if(online().length<MIN){$("#net").textContent=`Za Mafiju treba barem ${MIN} igrača.`;return}wake();startGame()};
+$("#bSkip").onclick=()=>{if(G.phase==="roles")startNight();else if(G.phase==="night")dawn();else if(G.phase==="day")startVote();else if(G.phase==="vote")tallyVote()};
+$("#bEnd").onclick=()=>{if(G.phase!=="end"&&G.phase!=="lobby")finish(null)};
+$("#bAgain").onclick=()=>{if(online().length<MIN)return;startGame()};
+startHost();show("lobby","#bStart");
+}
+</script>
+</body>
+</html>

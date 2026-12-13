@@ -82,7 +82,7 @@ input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 2px #2a2f7a33
 </style>
 <section id="vote" class="scr">
   <h1 style="font-size:28px">Priznaješ li odgovore? <span id="vL" style="color:var(--acc)"></span></h1>
-  <p class="mut">✓ priznajem, ✗ ne priznajem. Ako više igrača kaže ✗, odgovor nosi 0 bodova.</p>
+  <p class="mut" id="vInfo">✓ priznajem, ✗ ne priznajem. Ako više igrača kaže ✗, odgovor nosi 0 bodova.</p>
   <div id="vList"></div>
   <div class="dock"><button class="btn main" id="bVote">Pošalji glasove</button></div>
 </section>
@@ -101,6 +101,7 @@ input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 2px #2a2f7a33
 
 <script src="peerjs.min.js"></script>
 <script>window.Peer||document.write('<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"><\/script>')</script>
+<script src="daljinski-mob.js"></script>
 <script src="rjecnik.js"></script>
 <script>
 {
@@ -199,6 +200,7 @@ $("#bDone").onclick=()=>{if(!armed){armed=true;const ins=[...document.querySelec
 function renderVote(d){clearInterval(tickT);$("#vL").textContent=d.letter;
   if(d.voted){$("#wme").textContent=name;$("#wmsg").textContent="Glas poslan. Čekamo ostale…";$("#who").innerHTML="";show("wait");return}
   if(voteRound!==d.round){voteRound=d.round;votes={};d.items.forEach(i=>votes[i.key]=i.def)}
+  $("#vInfo").textContent=d.items.some(i=>!i.def)?"Ovi odgovori nisu u rječniku pa su označeni s ✗. Dodirni ✓ ako je odgovor točan. Ako više igrača kaže ✗, odgovor nosi 0 bodova.":"✓ priznajem, ✗ ne priznajem. Ako više igrača kaže ✗, odgovor nosi 0 bodova.";
   if(!d.items.length){$("#vList").innerHTML='<p class="mut">Nema tuđih odgovora za glasanje.</p>'}
   else $("#vList").innerHTML=d.cats.map(c=>{const it=d.items.filter(i=>i.cat===c);if(!it.length)return"";
     return `<div class="vc hand">${esc(c)}</div>`+it.map(i=>`<div class="vi ${votes[i.key]?"":"no"}" data-k="${esc(i.key)}"><div class="tx"><b>${esc(i.text)}</b><small>${esc(i.name)}${i.hint?` · možda „${esc(i.hint)}”`:""}</small></div>

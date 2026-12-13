@@ -159,6 +159,7 @@ h1 em{font-style:normal;color:var(--acc)}
 <script>window.qrcode||document.write('<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"><\/script>')</script>
 <script src="peerjs.min.js"></script>
 <script>window.Peer||document.write('<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"><\/script>')</script>
+<script src="daljinski.js"></script>
 <script src="rjecnik.js"></script>
 <script>
 {
@@ -209,7 +210,7 @@ $("#settings").addEventListener("click",e=>{const b=e.target.closest(".chips .bt
 renderSet();
 $("#bSet").onclick=()=>{unlock();show("settings",".chips .btn[aria-pressed=true]")};
 $("#bBack").onclick=()=>show("home","#bSet");
-$("#bGames").onclick=()=>{location.href="index.html"};
+$("#bGames").onclick=()=>{window.DALJ?DALJ.go("hub"):location.href="index.html"};
 $("#bFull").onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}};
 
 /* ---------- zvuk ---------- */
@@ -230,7 +231,7 @@ function bcast(){P.forEach(p=>send(p,stateFor(p)))}
 function genCode(){const A="ABCDEFGHJKMNPQRSTUVWXYZ23456789";let s="";for(let i=0;i<5;i++)s+=A[Math.floor(Math.random()*A.length)];return s}
 function startHost(){
   if(!window.Peer){$("#net").textContent="Biblioteka za povezivanje nije učitana — provjeri internet na TV-u.";return}
-  code=genCode();$("#code").textContent=code;$("#qr").textContent="spajanje…";$("#net").textContent="";
+  code=(window.DALJ_K&&DALJ_K())||genCode();$("#code").textContent=code;$("#qr").textContent="spajanje…";$("#net").textContent="";
   peer=new Peer("dgs-"+code,{debug:0});
   peer.on("open",()=>{const url=new URL("play.html?c="+code,location.href).href;$("#url").textContent=url.replace(/^https?:\/\//,"");
     try{const q=qrcode(0,"M");q.addData(url);q.make();$("#qr").innerHTML=q.createSvgTag({cellSize:8,margin:2,scalable:true})}catch(e){$("#qr").textContent="QR nije dostupan — upiši adresu"}});
@@ -288,6 +289,7 @@ function draw(){if(!G.bag.length){G.bag=pool().filter(l=>!G.used.includes(l));if
 function reset(){G.round=0;G.used=[];G.bag=[];G.phase="idle"}
 $("#bMan").onclick=()=>{unlock();wake();G.mode="man";reset();show("game");nextLetter()};
 $("#bDig").onclick=()=>{unlock();wake();G.mode="dig";reset();P=[];G.phase="lobby";renderPl();show("lobby","#bStart");startHost()};
+if(new URLSearchParams(location.search).get("k"))$("#bDig").click();
 $("#bStart").onclick=()=>{if(!online().length){$("#net").textContent="Pričekaj da se barem jedan igrač spoji.";return}show("game");nextLetter()};
 $("#bLBack").onclick=()=>toMenu();
 
@@ -340,8 +342,10 @@ function startVote(){G.phase="vote";G.items=[];
   for(const c of G.cats)for(const p of P){const t=(p.ans[c]||"").trim();if(!t)continue;const lc=letterCheck(t),DG=window.DGS;let st,acc=false,hint=null;
     const ex=lc==="ok"&&S.check!=="vote"&&DG?DG.exact(c,t,G.letter):null;
     if(!ex&&lc!=="wrong"&&DG){try{hint=DG.near(c,t,G.letter)}catch(e){}}
-    if(lc==="wrong")st="wrong";else if(ex){st="dict";acc=true}else if(S.check==="dict")st="unknown";else st="vote";
-    G.items.push({key:p.pid+"|"+c,pid:p.pid,name:p.name,cat:c,text:t,st,acc,def:true,hint})}
+    const g=(p.ans["Grad"]||"").trim(),dupGS=c==="Selo"&&G.cats.includes("Grad")&&g&&norm(g)===norm(t);
+    if(dupGS)st="dup";else if(lc==="wrong")st="wrong";else if(ex){st="dict";acc=true}else if(S.check==="dict")st="unknown";else st="vote";
+    if(dupGS)acc=false;
+    G.items.push({key:p.pid+"|"+c,pid:p.pid,name:p.name,cat:c,text:t,st,acc,def:S.check==="vote",hint})}
   if(!G.items.some(i=>i.st==="vote")){G.phase="vote";finishVote();show("board");$("#bctl .btn")&&$("#bctl .btn").focus();return}
   renderVote();show("board","#vEnd");bcast();checkVotes();}
 function checkVotes(){if(G.phase!=="vote")return;const v=online().filter(p=>itemsFor(p).length);if(v.every(p=>p.votes))finishVote();}
@@ -355,7 +359,7 @@ function renderVote(){if(G.phase!=="vote")return;
   const it=(p,c)=>G.items.find(i=>i.pid===p.pid&&i.cat===c);
   $("#tb").innerHTML=table((p,c)=>{const i=it(p,c);if(!i)return"<td>—</td>";
     return i.st==="dict"?`<td class="ok">${esc(i.text)}<span class="p">✓</span></td>`:i.st==="vote"?`<td class="q">${esc(i.text)}${i.hint?`<small class="h"> → ${esc(i.hint)}?</small>`:""}<span class="p">?</span></td>`
-      :`<td class="rej">${esc(i.text)}<span class="p">${i.st==="wrong"?"slovo":"✗"}</span></td>`});
+      :`<td class="rej">${esc(i.text)}<span class="p">${i.st==="wrong"?"slovo":i.st==="dup"?"isto kao grad":"✗"}</span></td>`});
   $("#bctl").innerHTML=`<button class="btn main" id="vEnd">Zaključi glasanje</button><button class="btn" id="vMenu">Izbornik</button>`;}
 function finishVote(){if(G.phase!=="vote")return;
   for(const i of G.items.filter(i=>i.st==="vote")){let y=0,n=0;for(const p of P){if(p.pid===i.pid||!p.votes||!(i.key in p.votes))continue;p.votes[i.key]?y++:n++}

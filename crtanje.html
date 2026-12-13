@@ -37,6 +37,7 @@ body{margin:0;background:radial-gradient(120vmax 80vmax at 20% 0%,var(--bg2),var
 .lob{display:flex;flex-direction:column;gap:2.6vmin}
 .code{font:900 max(30px,9vmin)/1 Rubik,system-ui,sans-serif;letter-spacing:.12em;color:var(--acc)}
 .url{color:var(--mut);font-size:max(13px,2vmin);overflow-wrap:anywhere}
+#len .btn{font-size:max(14px,2.2vmin);padding:1.4vmin 2.2vmin}#len .btn[aria-pressed=true]{border-color:var(--acc);background:#ff5a3633}
 .pls{display:flex;flex-wrap:wrap;gap:1.4vmin;min-height:6vmin}
 .pls span{display:flex;align-items:center;gap:1vmin;background:#ffffff18;border-radius:5vmin;padding:1vmin 2.4vmin 1vmin 1.2vmin;font-weight:700;font-size:max(15px,2.8vmin)}.pls span.off{opacity:.4}
 </style>
@@ -44,7 +45,8 @@ body{margin:0;background:radial-gradient(120vmax 80vmax at 20% 0%,var(--bg2),var
   <div class="paper qrc"><div id="qr">spajanje…</div><div class="hand">skeniraj mobitelom</div></div>
   <div class="lob">
     <h2>Crtaj i pogađaj</h2>
-    <div class="mut">Jedan crta na mobitelu, ostali pogađaju · tko prvi skupi <b style="color:var(--ink)" id="goalTxt"></b> bodova, pobjeđuje · 3–8 igrača</div>
+    <div class="mut">Jedan crta na mobitelu, ostali pogađaju · svatko crta jednak broj puta, pobjeđuje tko skupi najviše bodova · 3–8 igrača</div>
+    <div class="menu" id="len"></div>
     <div>Kod igre: <div class="code" id="code">·····</div><div class="url" id="url"></div></div>
     <div class="pls" id="lpl"><span class="off">još nitko…</span></div>
     <div id="net" class="url"></div>
@@ -57,7 +59,9 @@ body{margin:0;background:radial-gradient(120vmax 80vmax at 20% 0%,var(--bg2),var
 .board{position:relative;height:calc(100vh - 5vmin);aspect-ratio:4/3;max-width:66vw;display:flex;flex-direction:column}
 .bar{display:flex;align-items:center;gap:2vmin;padding:0 .5vmin 1.4vmin}
 .bar b{font:900 max(18px,3.6vmin)/1 Rubik,system-ui,sans-serif}.bar .who{color:var(--acc)}
-#hint{flex:1;text-align:center;font:900 max(20px,4.6vmin)/1 Rubik,system-ui,sans-serif;letter-spacing:.35em;white-space:nowrap;overflow:hidden}
+#hint{flex:1;text-align:center;font:900 max(18px,4.2vmin)/1 Rubik,system-ui,sans-serif;letter-spacing:.3em;overflow:hidden}
+#hint .hw{white-space:nowrap;display:inline-block}#hint .hg{display:inline-block;width:1.6em}
+#hint small{display:block;font:700 max(12px,1.9vmin)/1.2 Rubik,system-ui,sans-serif;letter-spacing:0;color:var(--mut);margin-top:.8vmin}
 #tm{font:900 max(20px,4.6vmin)/1 Rubik,system-ui,sans-serif;font-variant-numeric:tabular-nums;min-width:8vmin;text-align:right}#tm.warn{color:var(--acc)}
 .canvasw{position:relative;flex:1;min-height:0}
 #cv{position:absolute;inset:0;width:100%;height:100%;border-radius:2vmin;background:var(--paper);box-shadow:0 2vmin 0 #0005,0 4vmin 8vmin #0006}
@@ -72,7 +76,7 @@ body{margin:0;background:radial-gradient(120vmax 80vmax at 20% 0%,var(--bg2),var
 .race .t{position:relative;height:3.4vmin;border-radius:2vmin;background:#ffffff14;overflow:hidden;
  background-image:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),#ffffff18 calc(10% - 1px) 10%)}
 .race .t i{position:absolute;inset:0 auto 0 0;border-radius:2vmin;transition:width .8s cubic-bezier(.3,1.3,.5,1)}
-.race .t::after{content:"";position:absolute;right:0;top:0;bottom:0;width:2.4vmin;background:repeating-conic-gradient(#fff 0 25%,#111 0 50%) 0 0/1.2vmin 1.2vmin}
+
 .race .s{text-align:right;font-variant-numeric:tabular-nums}.race .r.ok .n::after{content:" ✓";color:var(--ok)}
 .feed{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;gap:.8vmin;padding:1.6vmin 2vmin;border-radius:1.6vmin;background:#0d0f2b66}
 .feed div{font-size:max(14px,2.4vmin);line-height:1.25}.feed b{font-weight:700}.feed .g{color:var(--ok);font-weight:700}.feed .c{color:#f5c542}
@@ -84,7 +88,7 @@ body{margin:0;background:radial-gradient(120vmax 80vmax at 20% 0%,var(--bg2),var
     <div class="canvasw"><canvas id="cv"></canvas><div class="ov" id="ov"></div></div>
   </div>
   <div class="side">
-    <h2 style="font-size:max(20px,3.8vmin)">Utrka do <span id="goalTxt2"></span></h2>
+    <h2 style="font-size:max(20px,3.8vmin)" id="roundTxt">Krug 1</h2>
     <div class="race" id="race"></div>
     <div class="feed" id="feed"></div>
     <div class="ctl"><button class="btn" id="bSkip">Preskoči crtača</button><button class="btn" id="bEnd">Kraj igre</button><button class="btn" id="bMenu">Izbornik</button></div>
@@ -107,15 +111,18 @@ body{margin:0;background:radial-gradient(120vmax 80vmax at 20% 0%,var(--bg2),var
 <script>window.qrcode||document.write('<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"><\/script>')</script>
 <script src="peerjs.min.js"></script>
 <script>window.Peer||document.write('<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"><\/script>')</script>
+<script src="daljinski.js"></script>
 <script src="crtanje-rijeci.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const GOAL=40,DRAW_S=80,CHOOSE_S=20,COLORS=["#ff5a36","#2a9df4","#2fb36f","#f2b705","#9b5cf6","#ff5fb2","#14b8a6","#8a5a2b"];
-const GUESS_PTS=[6,5,4,3,3,3,3],DIFF_BONUS={1:0,2:1,3:2},DRAWER_PER=3;
+const DRAW_S=80,CHOOSE_S=20,COLORS=["#ff5a36","#2a9df4","#2fb36f","#f2b705","#9b5cf6","#ff5fb2","#14b8a6","#8a5a2b"];
+const MULT={1:1,2:1.5,3:2},LENS=[[3,"Kratka"],[6,"Srednja"],[12,"Duga"]];
+let ROUNDS=3;try{ROUNDS=+localStorage.getItem("crt_krugovi")||3}catch(e){}if(!LENS.some(l=>l[0]===ROUNDS))ROUNDS=3;
 const W=window.CRT_RIJECI||{1:["kuća"],2:["svjetionik"],3:["bura"]};
-$("#goalTxt").textContent=GOAL;$("#goalTxt2").textContent=GOAL;
+function drawLen(){$("#len").innerHTML=LENS.map(([k,n])=>`<button class="btn" data-k="${k}" aria-pressed="${k===ROUNDS}">${n} igra · ${k} ${k<5?"kruga":"krugova"}</button>`).join("")}
+drawLen();$("#len").addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(!b)return;ROUNDS=+b.dataset.k;try{localStorage.setItem("crt_krugovi",ROUNDS)}catch(err){}drawLen()});
 const norm=s=>String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d").replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
 function lev(a,b){const m=a.length,n=b.length;if(Math.abs(m-n)>2)return 9;let p=Array.from({length:n+1},(_,j)=>j);
   for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
@@ -132,7 +139,7 @@ addEventListener("keydown",e=>{const k=e.key,c=e.keyCode;
   if(k==="ArrowLeft"){move(-1,0);e.preventDefault()}else if(k==="ArrowRight"){move(1,0);e.preventDefault()}
   else if(k==="ArrowUp"){move(0,-1);e.preventDefault()}else if(k==="ArrowDown"){move(0,1);e.preventDefault()}
   else if(k==="Escape"||k==="Backspace"||k==="GoBack"||k==="BrowserBack"||c===10009||c===461){e.preventDefault();if(cur!=="play")goHome()}});
-function goHome(){try{peer&&peer.destroy()}catch(e){}location.href="index.html"}
+function goHome(){if(window.DALJ){DALJ.go("hub");return}try{peer&&peer.destroy()}catch(e){}location.href="index.html"}
 $("#bHome").onclick=goHome;$("#bHome2").onclick=goHome;$("#bMenu").onclick=goHome;
 $("#bFull").onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}};
 let AC=null;function unlock(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){}}
@@ -155,22 +162,28 @@ function addPts(m){let s=strokes.find(x=>x.id===m.id);const pts=(m.p||[]).filter
   const from=s.p.length;s.p.push(...pts);seg(s,from)}
 
 /* ---------- stanje ---------- */
-const G={phase:"lobby",P:[],dr:-1,word:null,diff:0,opts:null,end:0,order:0,feed:[],T:[],shown:[],used:new Set()};
+const G={phase:"lobby",P:[],dr:-1,turns:0,nP:1,word:null,diff:0,opts:null,end:0,order:0,feed:[],T:[],shown:[],used:new Set()};
 const later=(fn,ms)=>{const t=setTimeout(fn,ms);G.T.push(t);return t};const clearT=()=>{G.T.forEach(clearTimeout);G.T=[];clearInterval(G.iv)};
 let peer=null,code="";
 const online=()=>G.P.filter(p=>p.online),drawer=()=>G.P[G.dr];
 function send(p,m){try{if(p.conn&&p.conn.open)p.conn.send(m)}catch(e){}}
-function hintText(){if(!G.word)return"";return[...G.word].map((ch,i)=>ch===" "?"  ":G.shown.includes(i)?ch.toUpperCase():"_").join(" ")}
+/* nagovještaj po riječima: ["_ _ A _","_ _"] i duljine riječi */
+function hintWords(){if(!G.word)return[];const out=[];let curW=[];[...G.word].forEach((ch,i)=>{if(ch===" "){if(curW.length)out.push(curW.join(" "));curW=[];return}
+  curW.push(G.shown.includes(i)?ch.toUpperCase():"_")});if(curW.length)out.push(curW.join(" "));return out}
+const wordLens=w=>String(w||"").split(" ").filter(Boolean).map(x=>[...x].length);
+function lensText(w){const L=wordLens(w);if(!L.length)return"";const sl=n=>n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?"slova":"slova";
+  return L.length===1?`${L[0]} slova`:`${L.length} ${L.length<5?"riječi":"riječi"}: ${L.join(" + ")} slova`}
+const hintHTML=()=>hintWords().map(x=>`<span class="hw">${x}</span>`).join('<span class="hg"></span>');
 function stateFor(p){const me=G.P.indexOf(p),isD=me===G.dr;
-  return{t:G.phase,me,dr:G.dr,goal:GOAL,players:G.P.map(q=>({name:q.name,color:q.color,score:q.score,ok:!!q.ok,online:q.online})),
-    left:Math.max(0,G.end-Date.now()),hint:hintText(),len:G.word?G.word.length:0,
+  return{t:G.phase,me,dr:G.dr,round:Math.min(ROUNDS,Math.floor(Math.max(0,G.turns-1)/Math.max(1,G.nP))+1),rounds:ROUNDS,players:G.P.map(q=>({name:q.name,color:q.color,score:q.score,ok:!!q.ok,online:q.online})),
+    left:Math.max(0,G.end-Date.now()),hintW:hintWords(),lens:lensText(G.word),
     opts:isD&&G.phase==="choose"?G.opts:null,word:(isD&&G.phase==="draw")||G.phase==="reveal"?G.word:null,
     ok:!!p.ok,gain:p.gain||0,mine:p.guesses||[]}}
 function bcast(){G.P.forEach(p=>send(p,stateFor(p)));render()}
 function genCode(){const A="ABCDEFGHJKMNPQRSTUVWXYZ23456789";let s="";for(let i=0;i<5;i++)s+=A[Math.floor(Math.random()*A.length)];return s}
 function startHost(){
   if(!window.Peer){$("#net").textContent="Biblioteka za povezivanje nije učitana — provjeri internet na TV-u.";return}
-  code=genCode();$("#code").textContent=code;peer=new Peer("crt-"+code,{debug:0});
+  code=(window.DALJ_K&&DALJ_K())||genCode();$("#code").textContent=code;peer=new Peer("crt-"+code,{debug:0});
   peer.on("open",()=>{const url=new URL("crtanje-igrac.html?c="+code,location.href).href;$("#url").textContent=url.replace(/^https?:\/\//,"");
     try{const q=qrcode(0,"M");q.addData(url);q.make();$("#qr").innerHTML=q.createSvgTag({cellSize:8,margin:2,scalable:true})}catch(e){$("#qr").textContent="QR nije dostupan — upiši adresu"}});
   peer.on("error",e=>{if(e.type==="unavailable-id"){peer.destroy();startHost()}else $("#net").textContent="Mreža: "+e.type+" (pokušavam ponovno)"});
@@ -196,13 +209,13 @@ function onMsg(c,d){if(!d||typeof d!=="object")return;
 
 /* ---------- tijek ---------- */
 function pickWords(){const pick=k=>{const l=W[k].filter(w=>!G.used.has(w));const a=l.length?l:W[k];return a[Math.floor(Math.random()*a.length)]};return[[pick(1),1],[pick(2),2],[pick(3),3]]}
-function nextDrawer(){if(!online().length)return;let n=G.dr;for(let i=0;i<G.P.length;i++){n=(n+1)%G.P.length;if(G.P[n].online)break}G.dr=n;
+function nextDrawer(){if(!online().length)return;G.turns++;let n=G.dr;for(let i=0;i<G.P.length;i++){n=(n+1)%G.P.length;if(G.P[n].online)break}G.dr=n;
   strokes=[];redraw();G.word=null;G.shown=[];G.P.forEach(p=>{p.ok=false;p.gain=0;p.guesses=[]});G.order=0;
   G.opts=pickWords();G.phase="choose";G.end=Date.now()+CHOOSE_S*1000;$("#ov").classList.remove("on");
   addFeed(`<b>${esc(drawer().name)}</b> bira riječ…`);bcast();
   later(()=>{if(G.phase==="choose")startDraw(G.opts[0])},CHOOSE_S*1000)}
 function startDraw([w,d]){clearT();G.word=w;G.diff=d;G.used.add(w);G.phase="draw";G.end=Date.now()+DRAW_S*1000;
-  addFeed(`<b>${esc(drawer().name)}</b> crta · ${w.length} ${w.length<5?"slova":"slova"}${w.includes(" ")?" (više riječi)":""}`);bcast();
+  addFeed(`<b>${esc(drawer().name)}</b> crta · ${lensText(w)}`);bcast();
   let last=-1;G.iv=setInterval(()=>{const left=Math.ceil((G.end-Date.now())/1000);
     const letters=[...G.word].map((c,i)=>c===" "?-1:i).filter(i=>i>=0),maxShow=Math.floor(letters.length/3);
     const want=left<=DRAW_S*.25?2:left<=DRAW_S*.5?1:0;
@@ -210,20 +223,24 @@ function startDraw([w,d]){clearT();G.word=w;G.diff=d;G.used.add(w);G.phase="draw
     if(left!==last){last=left;if(left<=10&&left>0)tick();renderTop()}
     if(left<=0)reveal()},250)}
 function guess(p,w){const g=norm(w),t=norm(G.word);if(!g)return;p.guesses=[...(p.guesses||[]),w].slice(-6);
-  if(g===t||g.replace(/ /g,"")===t.replace(/ /g,"")){p.ok=true;const pts=GUESS_PTS[Math.min(G.order,GUESS_PTS.length-1)]+DIFF_BONUS[G.diff];G.order++;p.gain=pts;p.score+=pts;
-    const dr=drawer();if(dr){const dp=DRAWER_PER+(G.order===1?DIFF_BONUS[G.diff]:0);dr.score+=dp;dr.gain=(dr.gain||0)+dp}
+  if(g===t||g.replace(/ /g,"")===t.replace(/ /g,"")){p.ok=true;const frac=Math.max(0,(G.end-Date.now())/(DRAW_S*1000)),m=MULT[G.diff];
+    const pts=Math.round((3+7*frac+(G.order===0?2:0))*m);G.order++;p.gain=pts;p.score+=pts;
+    const dr=drawer();if(dr){const dp=Math.round(2*m);dr.score+=dp;dr.gain=(dr.gain||0)+dp}
     addFeed(`<span class="g">${esc(p.name)} – točno! +${pts}</span>`);ding();bcast();checkAll();return}
   const close=t.length>=4&&lev(g,t)<=(t.length>=7?2:1);
   addFeed(close?`<span class="c">${esc(p.name)}: blizu je!</span>`:`<b>${esc(p.name)}:</b> ${esc(w)}`);
   send(p,{...stateFor(p),close});render()}
 function checkAll(){if(G.phase!=="draw")return;const gs=online().filter(p=>G.P.indexOf(p)!==G.dr);if(gs.length&&gs.every(p=>p.ok))reveal();
   else if(!drawer()||!drawer().online){addFeed("Crtač se odspojio – idemo dalje.");reveal()}}
-function reveal(){if(G.phase!=="draw"&&G.phase!=="choose")return;clearT();G.phase="reveal";
+function reveal(){if(G.phase!=="draw"&&G.phase!=="choose")return;clearT();
+  const gs=G.P.filter(p=>p.online&&G.P.indexOf(p)!==G.dr),dr=drawer();
+  if(G.phase==="draw"&&dr&&gs.length&&gs.every(p=>p.ok)){dr.score+=3;dr.gain=(dr.gain||0)+3;addFeed(`Svi su pogodili – <b>${esc(dr.name)}</b> dobiva +3 za jasan crtež`)}
+  G.phase="reveal";
   const anyOk=G.P.some(p=>p.ok);anyOk?fanfare():buzz();
   addFeed(`Riječ je bila: <b>${esc(G.word||"")}</b>`);bcast();
   const ov=$("#ov");ov.innerHTML=`<div><div class="k">Riječ je bila</div><div class="w">${esc((G.word||"").toUpperCase())}</div>
     <div class="gains">${G.P.filter(p=>p.gain).map(p=>`<span><i class="dot" style="background:${p.color}"></i> ${esc(p.name)} <b>+${p.gain}</b></span>`).join("")||'<span>Nitko nije pogodio</span>'}</div></div>`;ov.classList.add("on");
-  later(()=>{const top=Math.max(...G.P.map(p=>p.score));if(top>=GOAL)return end();nextDrawer()},7000)}
+  later(()=>{if(G.turns>=G.nP*ROUNDS)return end();nextDrawer()},7000)}
 function end(){clearT();G.phase="end";bcast();const b=[...G.P].sort((a,b)=>b.score-a.score);
   $("#winner").textContent=b[0]?b[0].name:"—";$("#final").innerHTML=b.map((p,i)=>`<div><i>${i+1}.</i><span class="dot" style="background:${p.color}"></span><span>${esc(p.name)}</span><b>${p.score}</b></div>`).join("");
   fanfare();show("end","#bAgain")}
@@ -232,17 +249,18 @@ function addFeed(h){G.feed=[...G.feed,h].slice(-14);const f=$("#feed");if(f)f.in
 /* ---------- prikaz ---------- */
 function renderTop(){const left=Math.max(0,Math.ceil((G.end-Date.now())/1000));const d=drawer();
   $("#drw").textContent=d?d.name:"—";$("#tm").textContent=G.phase==="draw"||G.phase==="choose"?left+" s":"";$("#tm").classList.toggle("warn",G.phase==="draw"&&left<=10);
-  $("#hint").textContent=G.phase==="choose"?"bira riječ…":G.phase==="draw"?hintText():G.phase==="reveal"?(G.word||"").toUpperCase():""}
+  $("#hint").innerHTML=G.phase==="choose"?"bira riječ…":G.phase==="draw"?`${hintHTML()}<small>${esc(lensText(G.word))}</small>`:G.phase==="reveal"?esc((G.word||"").toUpperCase()):""}
 function render(){
   if(G.phase==="lobby"){$("#lpl").innerHTML=G.P.length?G.P.map(p=>`<span class="${p.online?"":"off"}"><i class="dot" style="background:${p.color}"></i>${esc(p.name)}</span>`).join(""):`<span class="off">još nitko…</span>`;return}
-  if(G.phase==="end")return;renderTop();
+  if(G.phase==="end")return;renderTop();const top=Math.max(1,...G.P.map(p=>p.score));
+  $("#roundTxt").textContent=`Krug ${Math.min(ROUNDS,Math.floor(Math.max(0,G.turns-1)/Math.max(1,G.nP))+1)} od ${ROUNDS}`;
   $("#race").innerHTML=G.P.map((p,i)=>`<div class="r ${i===G.dr?"dr":""} ${p.ok?"ok":""}" style="opacity:${p.online?1:.45}"><span class="n">${esc(p.name)}${i===G.dr?" ✎":""}</span>
-    <div class="t"><i style="width:${Math.min(100,p.score/GOAL*100)}%;background:${p.color}"></i></div><span class="s">${p.score}</span></div>`).join("")}
+    <div class="t"><i style="width:${p.score/top*100}%;background:${p.color}"></i></div><span class="s">${p.score}</span></div>`).join("")}
 $("#bStart").onclick=()=>{unlock();if(online().length<2){$("#net").textContent="Za igru trebaju barem dva igrača.";return}
-  G.P=G.P.filter(p=>p.online);G.P.forEach(p=>{p.score=0});G.dr=-1;G.feed=[];wake();show("play","#bSkip");addFeed("Igra počinje!");nextDrawer()};
+  G.P=G.P.filter(p=>p.online);G.P.forEach(p=>{p.score=0});G.dr=-1;G.turns=0;G.nP=G.P.length;G.feed=[];wake();show("play","#bSkip");addFeed(`Igra počinje! ${ROUNDS} ${ROUNDS<5?"kruga":"krugova"}, svatko crta ${ROUNDS} puta.`);nextDrawer()};
 $("#bSkip").onclick=()=>{if(G.phase==="draw"||G.phase==="choose"){addFeed("Crtač je preskočen.");reveal()}};
 $("#bEnd").onclick=()=>{if(G.phase!=="end"&&G.phase!=="lobby")end()};
-$("#bAgain").onclick=()=>{G.P=G.P.filter(p=>p.online);G.P.forEach(p=>{p.score=0});G.dr=-1;G.feed=[];show("play","#bSkip");addFeed("Nova igra!");nextDrawer()};
+$("#bAgain").onclick=()=>{G.P=G.P.filter(p=>p.online);G.P.forEach(p=>{p.score=0});G.dr=-1;G.turns=0;G.nP=G.P.length;G.feed=[];show("play","#bSkip");addFeed("Nova igra!");nextDrawer()};
 startHost();show("lobby","#bStart");
 }
 </script>

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Putovanje – igrač</title>
-<meta name="claude:search" content="Mobilni kontroler za igru Putovanje po Hrvatskoj: igrač baca kockicu, bira kategoriju i težinu pitanja i odgovara na kviz pitanja s četiri ponuđena odgovora dok mu figura putuje po karti na TV-u.">
+<meta name="claude:search" content="Mobilni kontroler za igru Putovanje po Hrvatskoj: kapetan kruga bira kategoriju i težinu pitanja, a svi igrači istovremeno odgovaraju na kviz pitanja s četiri ponuđena odgovora dok mu figura putuje po karti na TV-u.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;900&family=Caveat:wght@700&display=swap" rel="stylesheet">
 <style>
@@ -74,6 +74,7 @@ input{font:600 18px Rubik,system-ui,sans-serif;width:100%;padding:13px 14px;bord
 
 <script src="peerjs.min.js"></script>
 <script>window.Peer||document.write('<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"><\/script>')</script>
+<script src="daljinski-mob.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -94,7 +95,7 @@ const SK=[["c1","Narančasta","#ff5a36"],["c2","Plava","#2a9df4"],["c3","Zelena"
 let mySkin=LS.get("put_skin","c1");
 const skinBtns=(list,sel,taken)=>list.map(s=>`<button type="button" data-s="${s.id}" class="${s.id===sel?"on":""}" ${taken&&taken.has(s.id)?"disabled":""}><i style="background:${s.bg}">${{rb10:"10",z31:"31"}[s.id]||""}</i>${esc(s.name)}</button>`).join("");
 function drawJoinSkins(){$("#jsk").innerHTML=skinBtns(SK,mySkin)}
-const DIFF={1:["Lako","+25 km"],2:["Srednje","+50 km / krivo −25 km"],3:["Teško","+100 km / krivo −50 km"]};
+const DIFF={1:["Lako","točno = kockica × 25 km"],2:["Srednje","točno = kockica × 30 km"],3:["Teško","točno = kockica × 40 km"]};
 
 /* ---------- veza ---------- */
 let peer=null,conn=null,code="",name="",joined=false,retryT=0;
@@ -120,50 +121,46 @@ let S=null,pickCat=null,qEnd=0,qT=0,lastPhaseKey="";
 function onState(d){if(!d||typeof d!=="object")return;
   if(d.t==="full"){joined=false;$("#gBody").innerHTML=`<p class="msg">${esc(d.msg)}</p>`;return}
   S=d;render()}
-function render(){const d=S,me=d.players[d.me]||{},mine=d.turn===d.me,cur=d.players[d.turn]||{},B=$("#gBody");
+function render(){const d=S,me=d.players[d.me]||{},capt=d.cap===d.me,cp=d.players[d.cap]||{},B=$("#gBody");
   document.documentElement.style.setProperty("--me",me.color||"#ff5a36");$(".top .d").style.background=me.bg||me.color||"";
-  $("#gName").textContent=me.name||name;const km=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,".");
-  $("#gPos").textContent=me.field?`${me.field} · ${me.left?"još "+km(me.left)+" km":"cilj"}${me.res?" · rezerva "+me.res+" km":""}`:"";
+  $("#gName").textContent=me.name||name;const km=n=>String(Math.round(n||0)).replace(/\B(?=(\d{3})+(?!\d))/g,".")+" km";
+  $("#gPos").textContent=me.field?`${me.field} · ${me.left?"još "+km(me.left):"cilj"}`:"";
   $("#gTrack").style.width=(d.last?(me.pos||0)/d.last*100:0)+"%";
-  $("#gPl").innerHTML=d.t==="lobby"?"":d.players.map((p,i)=>`<div><i style="background:${p.bg||p.color}"></i><span>${esc(p.name)}${i===d.turn?" ◂":""}</span><small>${esc(p.field)}</small></div>`).join("");
-  const key=d.t+"|"+d.turn+"|"+(d.q?d.q.text:"");if(key!==lastPhaseKey){if(mine&&(d.t==="roll"||d.t==="choose")&&lastPhaseKey)buzz(60);lastPhaseKey=key;pickCat=null}
+  $("#gPl").innerHTML=d.t==="lobby"||d.t==="end"?"":d.players.map((p,i)=>`<div><i style="background:${p.bg||p.color}"></i><span>${esc(p.name)}${i===d.cap?" ★":""}</span><small>${esc(p.field)} · još ${km(p.left)}</small></div>`).join("");
+  const key=d.t+"|"+d.round+"|"+(d.q?d.q.text:"")+"|"+d.evFor+"|"+d.routeFor;if(key!==lastPhaseKey){if(lastPhaseKey&&((d.t==="choose"&&capt)||d.t==="question"||(d.t==="route"&&d.routeFor===d.me)))buzz(60);lastPhaseKey=key;if(d.t!=="choose")pickCat=null}
   clearInterval(qT);
   if(d.t==="lobby"){if(me.skin){mySkin=me.skin;LS.set("put_skin",mySkin)}const taken=new Set(d.players.filter((p,i)=>i!==d.me).map(p=>p.skin));
-    B.innerHTML=`<p class="big">Čekamo da domaćin krene na put…</p><div class="lbl">Tvoja figurica (možeš promijeniti)</div><div class="skins">${skinBtns(d.skins||SK,mySkin,taken)}</div>
+    B.innerHTML=`<p class="big">Čekamo da domaćin krene na put…</p><p class="mut">Svaki krug netko bira pitanje, a odgovaraju svi. Točan odgovor = duža vožnja.</p><div class="lbl">Tvoja figurica (možeš promijeniti)</div><div class="skins">${skinBtns(d.skins||SK,mySkin,taken)}</div>
       <div class="pl">${d.players.map(p=>`<div><i style="background:${p.bg||p.color}"></i><span>${esc(p.name)}</span></div>`).join("")}</div>`;
     B.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{if(b.disabled)return;mySkin=b.dataset.s;LS.set("put_skin",mySkin);tx({t:"skin",id:mySkin});buzz()});return}
-  if(d.t==="end"){const b=[...d.players].sort((a,b)=>b.pos-a.pos),s=d.st||{},mine=(d.aw||[]).filter(a=>a.who.includes(me.name));
-    const km=n=>String(Math.round(n||0)).replace(/\B(?=(\d{3})+(?!\d))/g,".")+" km";
+  if(d.t==="end"){const b=[...d.players].sort((a,b)=>a.left-b.left),s=d.st||{},mine=(d.aw||[]).filter(a=>a.who.includes(me.name));
     B.innerHTML=`<p class="big">Pobjednik: ${esc(b[0].name)} – prvi u Dubrovniku!</p>
       ${mine.length?`<div class="res ok">Tvoje nagrade: ${mine.map(a=>esc(a.t)).join(", ")}</div>`:""}
-      <div class="pl"><div><span>Točni odgovori</span><small>${s.ok||0} / ${s.ans||0}</small></div><div><span>Teška pitanja</span><small>${s.hard||0}</small></div>
-      <div><span>Propušteni krugovi</span><small>${s.stops||0}</small></div><div><span>Sustizanja</span><small>${s.bumps||0}</small></div>
+      <div class="pl"><div><span>Točni odgovori</span><small>${s.ok||0} / ${s.ans||0}</small></div><div><span>Najbrži točan odgovor</span><small>${s.fast||0}×</small></div><div><span>Teška pitanja točno</span><small>${s.hard||0}</small></div>
+      <div><span>Zaustavljanja</span><small>${s.stops||0}</small></div>
       <div><span>Prečaci i sreća</span><small>${km(s.lucky)}</small></div><div><span>Najduža vožnja</span><small>${km(s.maxDrive)}</small></div></div>
       <p class="mut">Nova igra kreće s TV-a.</p>`;return}
-  if(d.t==="roll"){B.innerHTML=mine?`<p class="big">Tvoj potez!</p>${dieHTML(6,"bRoll")}<button class="btn main" id="bRoll2">Baci kockicu</button>`
-      :`<p class="big">${esc(cur.name)} baca kockicu…</p><p class="mut">Gledaj na TV-u.</p>`;
-    if(mine){$("#bRoll").onclick=$("#bRoll2").onclick=()=>{tx({t:"roll"});buzz();B.innerHTML='<p class="big">Bacam…</p>'}}return}
-  if(d.t==="route"){if(!mine){B.innerHTML=`<p class="msg">${esc(d.msg)}</p>`;return}
-    B.innerHTML=`<p class="big">Kojim putem dalje?</p><div class="opts"><button class="btn" data-r="hr"><b>A</b>Dalje kroz Hrvatsku – preko Zagreba i obale</button><button class="btn" data-r="bih"><b>B</b>Prečicom preko Bosne – kraće, ali granice…</button></div>`;
-    B.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{tx({t:"route",r:b.dataset.r});buzz();B.innerHTML='<p class="big">Krećemo…</p>'});return}
-  if(d.t==="move"||d.t==="event"){B.innerHTML=`${d.die&&d.t==="move"?dieHTML(d.die):""}<p class="msg">${esc(d.msg)}</p>${d.t==="event"&&mine?'<button class="btn main" id="bOk" style="margin-top:16px">U redu ▶</button>':""}`;
-    const o=$("#bOk");if(o)o.onclick=()=>{tx({t:"ok"});buzz();o.disabled=true;o.textContent="…"};return}
-  if(d.t==="choose"){if(!mine){B.innerHTML=`<p class="msg">${esc(d.msg)}</p><p class="mut">Kad ${esc(cur.name)} odabere, i ti možeš odgovoriti za +25 km.</p>`;return}
-    B.innerHTML=`<p class="big">Odaberi kategoriju</p><div class="grid">${d.cats.map(c=>`<button class="btn ${pickCat===c?"sel":""}" data-c="${esc(c)}">${esc(c)}</button>`).join("")}</div>
-      ${pickCat?`<div class="lbl">Težina pitanja</div><div class="opts">${[1,2,3].map(x=>`<button class="btn" data-d="${x}"><b>${DIFF[x][0]}</b>${DIFF[x][1]}</button>`).join("")}</div>`:""}`;
+  if(d.t==="choose"){if(!capt){B.innerHTML=`<p class="big">Krug ${d.round}</p><p class="msg">${esc(cp.name)} bira kategoriju i težinu.</p><p class="mut">Pripremi se – pitanje je za sve!</p>`;return}
+    B.innerHTML=`<p class="big">Ti biraš pitanje za sve!</p><div class="grid">${d.cats.map(c=>`<button class="btn ${pickCat===c?"sel":""}" data-c="${esc(c)}">${esc(c)}</button>`).join("")}</div>
+      ${pickCat?`<div class="lbl">Težina (netočno = kockica × 10 km)</div><div class="opts">${[1,2,3].map(x=>`<button class="btn" data-d="${x}"><b>${DIFF[x][0]}</b>${DIFF[x][1]}</button>`).join("")}</div>`:""}`;
     B.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{pickCat=b.dataset.c;render();const t=B.querySelector("[data-d]");t&&t.scrollIntoView({behavior:"smooth",block:"center"})});
     B.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{tx({t:"pick",cat:pickCat,diff:+b.dataset.d});buzz();B.innerHTML='<p class="big">Stiže pitanje…</p>'});return}
-  if((d.t==="question"||d.t==="reveal")&&d.q){const Q=d.q,rev=d.t==="reveal"?d.rev:null,my=Q.mine;
+  if((d.t==="question"||d.t==="reveal")&&d.q){const Q=d.q,rev=d.t==="reveal"?d.rev:null,my=Q.mine,r=rev&&rev.mine;
     if(d.t==="question")qEnd=Date.now()+Q.left;
-    B.innerHTML=`<div class="lbl">${mine?"Tvoje pitanje":"Pitanje za "+esc(cur.name)+" – točno = +25 km i tebi"} · ${esc(Q.cat)} · ${DIFF[Q.diff][0]}</div>
+    B.innerHTML=`<div class="lbl">${esc(Q.cat)} · ${DIFF[Q.diff][0]} · ${DIFF[Q.diff][1]}</div>
       ${d.t==="question"?`<div class="timer"><i id="tm"></i></div>`:""}<p class="big">${esc(Q.text)}</p>
       <div class="opts">${Q.opts.map((o,i)=>`<button class="btn ${rev?(i===rev.correct?"ok":my===i?"bad":""):""} ${my===i?"pick":""}" data-i="${i}" ${my!=null||rev?"disabled":""}><b>${"ABCD"[i]}</b>${esc(o)}</button>`).join("")}</div>
-      ${rev?`<div class="res ${rev.mine&&rev.mine.ok?"ok":"bad"}">${rev.mine?(rev.mine.ok?`Točno! ${rev.mine.move>0?"+"+rev.mine.move+" km":""}`:`Netočno.${rev.mine.move<0?" "+rev.mine.move+" km":""}`):"Bez odgovora."}</div><p class="mut">${esc(rev.text)}</p>`
-        :my!=null?`<p class="mut">Odgovor poslan. Čekamo ostale…</p>`:""}${rev&&mine?'<button class="btn main" id="bOk" style="margin-top:14px">Dalje ▶</button>':""}`;
-    const o=$("#bOk");if(o)o.onclick=()=>{tx({t:"ok"});buzz();o.disabled=true;o.textContent="…"};
+      ${r?`<div class="res ${r.ok?"ok":"bad"}">${r.ok?"Točno!":r.answered?"Netočno.":"Bez odgovora."} Kockica ${r.die} × ${r.mult} km${r.extra.length?" + "+r.extra.join(", "):""} = <b>${r.km} km</b></div>`
+        :my!=null?`<p class="mut">Odgovor poslan. Čekamo ostale…</p>`:""}`;
     B.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{if(S.q.mine!=null)return;S.q.mine=+b.dataset.i;tx({t:"ans",i:+b.dataset.i});buzz();render()});
     if(d.t==="question"){const t=()=>{const el=$("#tm");if(!el)return;el.style.width=Math.max(0,(qEnd-Date.now())/200)+"%"};t();qT=setInterval(t,250)}
     return}
+  if(d.t==="route"){if(d.routeFor!==d.me){B.innerHTML=`<p class="msg">${esc(d.msg)}</p>`;return}
+    B.innerHTML=`<p class="big">Kojim putem dalje?</p><div class="opts"><button class="btn" data-r="hr"><b>A</b>Dalje kroz Hrvatsku – preko Zagreba i obale (dulje, ali brze ceste)</button><button class="btn" data-r="bih"><b>B</b>Prečicom preko Bosne – upola kraće, ali ceste su sporije i čekaju te granice</button></div>`;
+    B.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{tx({t:"route",r:b.dataset.r});buzz();B.innerHTML='<p class="big">Krećemo…</p>'});return}
+  if(d.t==="event"||d.t==="move"){const mine=d.evFor===d.me;
+    B.innerHTML=`<p class="msg">${esc(d.msg)}</p>${d.t==="event"&&mine?'<button class="btn main" id="bOk" style="margin-top:16px">U redu ▶</button>':""}`;
+    const o=$("#bOk");if(o)o.onclick=()=>{tx({t:"ok"});buzz();o.disabled=true;o.textContent="…"};return}
   B.innerHTML=`<p class="msg">${esc(d.msg||"")}</p>`}
 drawJoinSkins();$("#jsk").addEventListener("click",e=>{const b=e.target.closest("[data-s]");if(!b)return;mySkin=b.dataset.s;LS.set("put_skin",mySkin);drawJoinSkins()});
 if(q.get("c")&&$("#nm").value)$("#bJoin").focus();

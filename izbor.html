@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Večer igara – biraj igru</title>
+<meta name="claude:search" content="Mobilni izbornik za TV igre: upiši ime i odaberi igru, a TV i mobitel prelaze u nju zajedno.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;900&family=Caveat:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#191c45;--ink:#fbf8ef;--paper:#fbf8ef;--blue:#2a2f7a;--acc:#ff5a36;--mut:#a9acd6;--grid:#dfe7f2}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.4 Rubik,system-ui,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);min-height:100vh}
+main{padding:14px 14px 40px;max-width:560px;margin:0 auto}
+h1{font:900 32px/1.05 Rubik,system-ui,sans-serif;margin:8px 0 16px}h1 em{font-style:normal;color:var(--acc)}
+.hand{font-family:Caveat,cursive;font-weight:700}
+.paper{background:var(--paper);color:var(--blue);border-radius:14px;padding:16px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:22px 22px;box-shadow:0 6px 0 #0004;display:grid;gap:10px;margin-bottom:18px}
+input{font:600 18px Rubik,system-ui,sans-serif;width:100%;padding:13px 14px;border-radius:10px;border:2px solid #c9d3e6;background:#fff;color:var(--blue)}input:focus{outline:none;border-color:var(--blue)}
+.g{display:grid;gap:10px}.g button{font:700 19px/1.15 Rubik,system-ui,sans-serif;border:0;border-radius:14px;padding:18px;min-height:60px;background:#ffffff1c;color:var(--ink);text-align:left;cursor:pointer}
+.g button small{display:block;font-weight:500;font-size:14px;color:var(--mut);margin-top:4px}.g button:disabled{opacity:.45}
+.mut{color:var(--mut)}#st{min-height:1.4em}
+</style>
+</head>
+<body>
+<main>
+  <h1>Večer <em>igara</em></h1>
+  <div class="paper">
+    <label class="hand" for="nm" style="font-size:26px">Tvoje ime</label>
+    <input id="nm" maxlength="16" autocomplete="nickname" placeholder="npr. Ana">
+  </div>
+  <p class="mut" id="st">Spajam se na TV…</p>
+  <div class="g">
+    <button data-g="dgs" disabled>Država, grad, selo<small>Svi pišu na mobitelu</small></button>
+    <button data-g="jamb" disabled>Jamb<small>Kockice na mobitelu</small></button>
+    <button data-g="put" disabled>Putovanje po Hrvatskoj<small>Kviz i vožnja do Dubrovnika</small></button>
+    <button data-g="crt" disabled>Crtaj i pogađaj<small>Jedan crta, ostali pogađaju</small></button>
+    <button data-g="laz" disabled>Tko laže?<small>Izmisli laž, pronađi istinu</small></button>
+    <button data-g="maf" disabled>Mafija<small>Tajne uloge, 4–12 igrača</small></button>
+  </div>
+</main>
+<script src="peerjs.min.js"></script>
+<script>window.Peer||document.write('<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"><\/script>')</script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const LS={get(k,d){try{return localStorage.getItem(k)??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const code=(new URLSearchParams(location.search).get("c")||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,5);
+$("#nm").value=LS.get("dgs_name","");
+const btns=[...document.querySelectorAll("[data-g]")];
+let peer=null,conn=null,retry=0;
+function ready(on){btns.forEach(b=>b.disabled=!on);$("#st").textContent=on?"Odaberi igru – TV i tvoj mobitel prelaze u nju.":"Spajam se na TV…"}
+function connect(){clearTimeout(retry);if(!window.Peer||!code){$("#st").textContent=code?"Ne mogu učitati biblioteku – provjeri internet.":"Skeniraj QR kod s izbornika na TV-u.";return}
+  const go=()=>{try{conn&&conn.close()}catch(e){}const c=conn=peer.connect("hub-"+code,{reliable:true});
+    c.on("open",()=>ready(true));
+    c.on("data",d=>{if(d&&d.t==="goto"&&/^[a-z-]+\.html\?c=[A-Z0-9]{5}&auto=1$/.test(String(d.url)))location.href=d.url});
+    c.on("close",()=>{if(c===conn){ready(false);retry=setTimeout(connect,2000)}})};
+  if(peer&&peer.open&&!peer.destroyed)go();
+  else{try{peer&&peer.destroy()}catch(e){}peer=new Peer({debug:0});peer.on("open",go);
+    peer.on("error",e=>{ready(false);if(e.type==="peer-unavailable")$("#st").textContent="Izbornik na TV-u nije pronađen. Otvori ga i skeniraj QR kod ponovno.";retry=setTimeout(connect,4000)})}}
+btns.forEach(b=>b.onclick=()=>{const n=$("#nm").value.trim().slice(0,16);
+  if(!n){$("#st").textContent="Prvo upiši ime.";$("#nm").focus();return}
+  LS.set("dgs_name",n);try{conn&&conn.open&&conn.send({t:"tvgo",g:b.dataset.g})}catch(e){}
+  btns.forEach(x=>x.disabled=true);b.querySelector("small").textContent="Prelazim…"});
+connect();
+}
+</script>
+</body>
+</html>
