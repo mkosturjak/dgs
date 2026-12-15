@@ -4,7 +4,8 @@
 (function(){
 var GAMES={hub:["index.html","izbor.html","Izbornik igara"],dgs:["dgs.html","play.html","Država, grad, selo"],jamb:["jamb.html","jamb-igrac.html","Jamb"],
   put:["putovanje.html","putovanje-igrac.html","Putovanje po Hrvatskoj"],crt:["crtanje.html","crtanje-igrac.html","Crtaj i pogađaj"],
-  laz:["laze.html","laze-igrac.html","Tko laže?"],maf:["mafija.html","mafija-igrac.html","Mafija"]};
+  laz:["laze.html","laze-igrac.html","Tko laže?"],maf:["mafija.html","mafija-igrac.html","Mafija"],
+  emo:["emoji.html","emoji-igrac.html","Pogodi po emojijima"],vim:["vise-manje.html","vise-manje-igrac.html","Više ili manje"],tkr:["tko-rekao.html","tko-rekao-igrac.html","Tko je to rekao?"]};
 var HIDE={bFull:1,bHome:1,bHome2:1,bMenu:1,bGames:1,vMenu:1,bLBack:1,bBack:1,bMan:1,bDig:1,bSet:1};
 var ASK={bEnd:1,rEnd:1,bSkip:1};
 var page=(location.pathname.split("/").pop()||"index.html").toLowerCase(),cur="hub";

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Igre za TV</title>
-<meta name="claude:search" content="Izbornik društvenih igara za TV: Država, grad, selo, Jamb, Putovanje po Hrvatskoj, Crtaj i pogađaj, Tko laže? i Mafija. Odabir daljinskim upravljačem ili mobitelom preko QR koda, igrači se spajaju mobitelom. Šest papirnatih kartica na tamnoj ploči.">
+<meta name="claude:search" content="Izbornik društvenih igara za TV: Država, grad, selo, Jamb, Putovanje po Hrvatskoj, Crtaj i pogađaj, Tko laže?, Mafija, Pogodi po emojijima, Više ili manje i Tko je to rekao?. Odabir daljinskim upravljačem ili mobitelom preko QR koda, igrači se spajaju mobitelom. Devet papirnatih kartica na tamnoj ploči.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;900&family=Caveat:wght@700&display=swap" rel="stylesheet">
 <style>
@@ -27,20 +27,20 @@ h1{font:900 clamp(30px,8vmin,110px)/.95 Rubik,system-ui,sans-serif;margin:0;lett
 <h1>Večer <em>igara</em></h1>
 
 <style>
-.games{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3vmin;max-width:180vmin}
-.card{all:unset;box-sizing:border-box;cursor:pointer;position:relative;display:grid;grid-template-rows:1fr auto;gap:1.2vmin;min-height:30vmin;padding:2.4vmin 3vmin;border-radius:2.4vmin;color:var(--blue);
+.games{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2.4vmin;max-width:190vmin}
+.card{all:unset;box-sizing:border-box;cursor:pointer;position:relative;display:grid;grid-template-columns:24vmin minmax(0,1fr);align-items:center;gap:2vmin;min-height:20vmin;padding:1.8vmin 2.4vmin;border-radius:2.4vmin;color:var(--blue);
  background:var(--paper);background-image:linear-gradient(var(--grid) .25vmin,transparent .25vmin),linear-gradient(90deg,var(--grid) .25vmin,transparent .25vmin);background-size:5vmin 5vmin;
  box-shadow:0 2vmin 0 #0005,0 4vmin 8vmin #0006;transform:rotate(var(--r));transition:transform .15s,box-shadow .15s}
 .card:focus,.card:hover{transform:rotate(0) scale(1.04);box-shadow:0 0 0 1vmin var(--acc),0 2vmin 0 #0005,0 5vmin 9vmin #0008}
 .card h2{font:900 max(18px,3.8vmin)/1.05 Rubik,system-ui,sans-serif;margin:0}
 .card p{margin:.5vmin 0 0;color:#5a5f9a;font-size:max(13px,2vmin)}
 .art{display:flex;align-items:center;justify-content:center;gap:2vmin}
-.tile{font:900 9vmin/1 Rubik,system-ui,sans-serif;background:#fff;border-radius:2vmin;padding:1vmin 4vmin;box-shadow:0 1vmin 0 #0002;transform:rotate(-4deg)}
+.tile{font:900 7vmin/1 Rubik,system-ui,sans-serif;background:#fff;border-radius:2vmin;padding:1vmin 4vmin;box-shadow:0 1vmin 0 #0002;transform:rotate(-4deg)}
 .cats{display:grid;gap:.4vmin;font-size:max(15px,2.8vmin);line-height:1}
-.die{width:7vmin;aspect-ratio:1;border-radius:22%;background:linear-gradient(145deg,#fffdf6,#e9e2cf);box-shadow:inset 0 -.8vmin 0 #d3c9ad,0 1.2vmin 1.6vmin #0004;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:1.3vmin;gap:.4vmin}
+.die{width:5.4vmin;aspect-ratio:1;border-radius:22%;background:linear-gradient(145deg,#fffdf6,#e9e2cf);box-shadow:inset 0 -.8vmin 0 #d3c9ad,0 1.2vmin 1.6vmin #0004;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:1.3vmin;gap:.4vmin}
 .die i{border-radius:50%}.die i.on{background:radial-gradient(circle at 35% 35%,#3a3f8a,#14173d)}
 .die:nth-child(1){transform:rotate(-12deg)}.die:nth-child(2){transform:translateY(-2vmin) rotate(8deg)}.die:nth-child(3){transform:rotate(-3deg)}
-.map{width:100%;height:14vmin}.map path{fill:#f6f0dc;stroke:#2a2f7a;stroke-width:1.4}.map polyline{fill:none;stroke:var(--acc);stroke-width:3;stroke-dasharray:6 4;stroke-linecap:round}.map circle{fill:var(--acc);stroke:#fff;stroke-width:2}
+.map{width:100%;height:13vmin}.map path{fill:#f6f0dc;stroke:#2a2f7a;stroke-width:1.4}.map polyline{fill:none;stroke:var(--acc);stroke-width:3;stroke-dasharray:6 4;stroke-linecap:round}.map circle{fill:var(--acc);stroke:#fff;stroke-width:2}
 @media(max-width:800px){.games{grid-template-columns:1fr 1fr}}@media(max-width:640px){.games{grid-template-columns:1fr}.card{min-height:0}}
 </style>
 <div class="games">
@@ -57,23 +57,42 @@ h1{font:900 clamp(30px,8vmin,110px)/.95 Rubik,system-ui,sans-serif;margin:0;lett
     <div><h2>Putovanje po Hrvatskoj</h2><p>Od Iloka do Dubrovnika · kviz i vožnja</p></div>
   </button>
   <button class="card" id="gCrt" style="--r:1.4deg">
-    <div class="art"><svg viewBox="0 0 200 150" aria-hidden="true" style="width:100%;height:14vmin"><rect x="10" y="8" width="180" height="134" rx="10" fill="#fff" stroke="#c9d3e6" stroke-width="3"/>
+    <div class="art"><svg viewBox="0 0 200 150" aria-hidden="true" style="width:100%;height:12vmin"><rect x="10" y="8" width="180" height="134" rx="10" fill="#fff" stroke="#c9d3e6" stroke-width="3"/>
       <path d="M40 110 L70 60 L100 110 Z" fill="none" stroke="#ff5a36" stroke-width="7" stroke-linejoin="round"/><path d="M62 110 V88 H78 V110" fill="none" stroke="#ff5a36" stroke-width="6"/>
       <circle cx="145" cy="50" r="16" fill="none" stroke="#f2b705" stroke-width="7"/><path d="M110 125 Q130 105 160 118" fill="none" stroke="#2a7de1" stroke-width="6" stroke-linecap="round"/></svg></div>
     <div><h2>Crtaj i pogađaj</h2><p>Jedan crta na mobitelu, ostali pogađaju</p></div>
   </button>
   <button class="card" id="gLaz" style="--r:-1.2deg">
-    <div class="art"><svg viewBox="0 0 220 120" aria-hidden="true" style="width:100%;height:14vmin">
+    <div class="art"><svg viewBox="0 0 220 120" aria-hidden="true" style="width:100%;height:12vmin">
       <g transform="rotate(-6 60 60)"><rect x="12" y="22" width="96" height="62" rx="9" fill="#fff" stroke="#c9d3e6" stroke-width="3"/><path d="M42 52 l14 14 l26-28" fill="none" stroke="#1a9a5c" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></g>
       <g transform="rotate(7 160 60)"><rect x="112" y="30" width="96" height="62" rx="9" fill="#fff" stroke="#c9d3e6" stroke-width="3"/><path d="M146 46 l28 30 M174 46 l-28 30" stroke="#ff5a36" stroke-width="8" stroke-linecap="round"/></g></svg></div>
     <div><h2>Tko laže?</h2><p>Izmisli uvjerljivu laž · pronađi istinu</p></div>
   </button>
   <button class="card" id="gMaf" style="--r:1deg">
-    <div class="art"><svg viewBox="0 0 220 120" aria-hidden="true" style="width:100%;height:14vmin">
+    <div class="art"><svg viewBox="0 0 220 120" aria-hidden="true" style="width:100%;height:12vmin">
       <circle cx="180" cy="28" r="16" fill="#f2b705"/><circle cx="188" cy="22" r="15" fill="#fbf8ef"/>
       <path d="M40 86 Q110 66 180 86 Q170 98 110 98 Q50 98 40 86Z" fill="#2a2f7a"/><path d="M66 82 Q70 34 110 36 Q150 34 154 82 Q110 72 66 82Z" fill="#2a2f7a"/>
       <path d="M68 74 Q110 64 152 74 L153 82 Q110 72 67 82Z" fill="#ff5a36"/><path d="M100 40 Q110 50 120 40" fill="none" stroke="#191c45" stroke-width="4" stroke-linecap="round"/></svg></div>
     <div><h2>Mafija</h2><p>Tajne uloge · noć, rasprava, glasanje</p></div>
+  </button>
+  <button class="card" id="gEmo" style="--r:1.2deg">
+    <div class="art"><svg viewBox="0 0 220 120" aria-hidden="true" style="width:100%;height:12vmin"><rect x="10" y="14" width="200" height="92" rx="14" fill="#fff" stroke="#c9d3e6" stroke-width="3"/>
+      <text x="110" y="78" text-anchor="middle" font-size="46" font-family="Noto Color Emoji,Apple Color Emoji,Segoe UI Emoji,sans-serif">🦁👑</text></svg></div>
+    <div><h2>Pogodi po emojijima</h2><p>Film, bajka, izreka ili mjesto u sličicama</p></div>
+  </button>
+  <button class="card" id="gVim" style="--r:-.8deg">
+    <div class="art"><svg viewBox="0 0 220 120" aria-hidden="true" style="width:100%;height:12vmin">
+      <rect x="20" y="20" width="80" height="80" rx="12" fill="#fff" stroke="#c9d3e6" stroke-width="3"/><rect x="120" y="20" width="80" height="80" rx="12" fill="#fff" stroke="#1a9a5c" stroke-width="4"/>
+      <path d="M60 46v36M48 70l12 12 12-12" fill="none" stroke="#ff5a36" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M160 82V46M148 58l12-12 12 12" fill="none" stroke="#1a9a5c" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div><h2>Više ili manje</h2><p>Koji je grad veći, vrh viši, rijeka duža?</p></div>
+  </button>
+  <button class="card" id="gTkr" style="--r:1deg">
+    <div class="art"><svg viewBox="0 0 220 120" aria-hidden="true" style="width:100%;height:12vmin">
+      <path d="M20 22h96a10 10 0 0 1 10 10v36a10 10 0 0 1-10 10H54l-18 16V78H20a10 10 0 0 1-10-10V32a10 10 0 0 1 10-10z" fill="#fff" stroke="#c9d3e6" stroke-width="3"/>
+      <path d="M110 40h90a10 10 0 0 1 10 10v34a10 10 0 0 1-10 10h-14v16l-18-16h-58a10 10 0 0 1-10-10V50a10 10 0 0 1 10-10z" fill="#ff5a36"/>
+      <text x="68" y="62" text-anchor="middle" font-size="34" font-weight="900" fill="#2a2f7a" font-family="Rubik,sans-serif">?</text><text x="155" y="80" text-anchor="middle" font-size="32" font-weight="900" fill="#fff" font-family="Rubik,sans-serif">!</text></svg></div>
+    <div><h2>Tko je to rekao?</h2><p>Svi odgovore tajno – pogodi tko je što napisao</p></div>
   </button>
 </div>
 <style>
@@ -102,10 +121,13 @@ $("#gPut").onclick=()=>{location.href="putovanje.html"};
 $("#gCrt").onclick=()=>{location.href="crtanje.html"};
 $("#gLaz").onclick=()=>{location.href="laze.html"};
 $("#gMaf").onclick=()=>{location.href="mafija.html"};
+$("#gEmo").onclick=()=>{location.href="emoji.html"};
+$("#gVim").onclick=()=>{location.href="vise-manje.html"};
+$("#gTkr").onclick=()=>{location.href="tko-rekao.html"};
 if(window.PUT_KARTA){const K=window.PUT_KARTA,F=K.fields,m=$("#mini");m.setAttribute("viewBox",K.vb.join(" "));
   const E=F.findIndex(f=>f.type==="finish");m.innerHTML=`<path d="${K.d}"/><polyline points="${F.slice(0,E+1).map(f=>f.x+","+f.y).join(" ")}"/><circle cx="${F[0].x}" cy="${F[0].y}" r="9"/><circle cx="${F[E].x}" cy="${F[E].y}" r="9"/>`}
 $("#bFull").onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}};
-const items=()=>[$("#gDgs"),$("#gJamb"),$("#gPut"),$("#gCrt"),$("#gLaz"),$("#gMaf"),$("#bFull")];
+const items=()=>[$("#gDgs"),$("#gJamb"),$("#gPut"),$("#gCrt"),$("#gLaz"),$("#gMaf"),$("#gEmo"),$("#gVim"),$("#gTkr"),$("#bFull")];
 let last="gDgs";try{last=localStorage.getItem("igre_zadnja")||"gDgs"}catch(e){}
 addEventListener("click",e=>{const c=e.target.closest(".card");if(c)try{localStorage.setItem("igre_zadnja",c.id)}catch(err){}},true);
 function move(dx,dy){const all=items(),a=document.activeElement;if(!all.includes(a)){all[0].focus();return}

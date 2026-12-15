@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tko je to rekao? – igrač</title>
+<meta name="claude:search" content="Mobilni kontroler za Tko je to rekao?: igrač tajno odgovara na pitanje, a zatim pogađa tko je napisao koji odgovor.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;900&family=Caveat:wght@700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: vragolasto, tajno, palcem
+   IDEA: kartica s lažima u džepu
+   PICTURE: pitanje gore, veliko polje za laž ili popis odgovora
+   COLOUR and TYPE: tinta #191c45, papir #fbf8ef, rajčica #ff5a36; Rubik + Caveat
+   LAYOUT: jedan stupac */
+:root{color-scheme:dark;--bg:#191c45;--ink:#fbf8ef;--paper:#fbf8ef;--blue:#2a2f7a;--acc:#ff5a36;--ok:#1a9a5c;--mut:#a9acd6;--grid:#dfe7f2}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.4 Rubik,system-ui,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);min-height:100vh}
+.scr{display:none;padding:12px 14px 80px;max-width:560px;margin:0 auto}.scr.on{display:block}
+h1{font:900 32px/1.05 Rubik,system-ui,sans-serif;margin:8px 0 16px}h1 em{font-style:normal;color:var(--acc)}
+.hand{font-family:Caveat,cursive;font-weight:700}
+.btn{font:700 18px/1.15 Rubik,system-ui,sans-serif;border:0;border-radius:14px;padding:15px 18px;min-height:52px;background:#ffffff1c;color:var(--ink);cursor:pointer;width:100%}
+.btn.main{background:var(--acc);color:#fff}.btn:disabled{opacity:.4}
+input,textarea{font:600 19px Rubik,system-ui,sans-serif;width:100%;padding:13px 14px;border-radius:10px;border:2px solid #c9d3e6;background:#fff;color:var(--blue)}input:focus,textarea:focus{outline:none;border-color:var(--blue)}
+.paper{background:var(--paper);color:var(--blue);border-radius:14px;padding:16px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:22px 22px;box-shadow:0 6px 0 #0004}
+.mut{color:var(--mut)}
+#status{position:fixed;top:0;left:0;right:0;background:var(--acc);color:#fff;text-align:center;font-weight:700;font-size:14px;padding:6px;display:none;z-index:9}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:12px}.top i{width:18px;height:18px;border-radius:50%;border:3px solid #fff;flex:none}
+.top b{font:900 19px/1.1 Rubik,system-ui,sans-serif;flex:1}.top span{color:var(--mut);font-size:14px;text-align:right}
+.big{font:900 24px/1.2 Rubik,system-ui,sans-serif;margin:6px 0 14px;text-wrap:balance}
+.q{font:900 22px/1.25 Rubik,system-ui,sans-serif;margin:4px 0 14px;text-wrap:balance}.q u{text-decoration:none;border-bottom:3px solid var(--acc);display:inline-block;min-width:3em}
+.lbl{font-size:14px;color:var(--mut);margin:4px 0 8px;font-weight:700}
+.err{background:#b8401f;border-radius:12px;padding:12px 14px;font-weight:700;margin:10px 0}
+.ok{background:#1a9a5c;border-radius:12px;padding:14px;font-weight:700;margin:10px 0}
+.opts{display:grid;gap:10px}.opts .btn{text-align:left;background:#fff;color:var(--blue)}.opts .btn b{color:var(--acc);margin-right:10px}
+.opts .btn.mine{background:#ffffff22;color:var(--mut)}.opts .btn.pick{box-shadow:0 0 0 4px var(--acc)}
+.cats{display:grid;gap:10px}
+.tm{font-weight:900;color:var(--acc)}
+.sc{display:grid;gap:6px;margin-top:20px}.sc div{display:flex;align-items:center;gap:10px;background:#ffffff12;border-radius:10px;padding:8px 12px;font-size:15px}.sc i{width:12px;height:12px;border-radius:50%;flex:none}.sc span{flex:1}
+.names{display:grid;gap:8px}.names .btn{text-align:left;display:flex;align-items:center;gap:10px}.names .btn i{width:14px;height:14px;border-radius:50%;flex:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="status"></div>
+
+<section id="join" class="scr on">
+  <h1>Tko je to <em>rekao?</em></h1>
+  <div class="paper" style="display:grid;gap:12px">
+    <label class="hand" for="nm" style="font-size:26px">Tvoje ime</label>
+    <input id="nm" maxlength="14" autocomplete="nickname" placeholder="npr. Ana">
+    <label class="hand" for="cd" style="font-size:26px">Kod igre s TV-a</label>
+    <input id="cd" maxlength="5" autocapitalize="characters" placeholder="ABCDE" style="text-transform:uppercase;letter-spacing:.2em">
+  </div>
+  <p class="mut" id="jmsg">Skeniraj QR kod na TV-u ili upiši kod.</p>
+  <button class="btn main" id="bJoin">Uđi u igru</button>
+</section>
+
+<section id="game" class="scr">
+  <div class="top"><i id="gDot"></i><b id="gName"></b><span id="gSc"></span></div>
+  <div id="gBody"></div>
+  <div class="sc" id="gSc2"></div>
+</section>
+
+<script src="peerjs.min.js"></script>
+<script>window.Peer||document.write('<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"><\/script>')</script>
+<script src="daljinski-mob.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const LS={get(k,d){try{return localStorage.getItem(k)??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let pid="";try{pid=sessionStorage.getItem("tkr_pid")||""}catch(e){}
+if(!pid){pid="p"+Math.random().toString(36).slice(2,10)+Date.now().toString(36);try{sessionStorage.setItem("tkr_pid",pid)}catch(e){}}
+const q=new URLSearchParams(location.search);
+$("#nm").value=LS.get("dgs_name","");$("#cd").value=(q.get("c")||"").toUpperCase();
+function show(id){if(!$("#"+id).classList.contains("on")){document.querySelectorAll(".scr").forEach(s=>s.classList.toggle("on",s.id===id));scrollTo(0,0)}}
+function status(t){const s=$("#status");s.textContent=t||"";s.style.display=t?"block":"none"}
+let wl=null;async function wake(){try{wl=await navigator.wakeLock?.request("screen")}catch(e){}}
+const buzz=(n=30)=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
+const bod=n=>{n=Math.abs(n||0);const a=n%10,b=n%100;return n+(a===1&&b!==11?" bod":a>=2&&a<=4&&(b<12||b>14)?" boda":" bodova")};
+const blank=(t,fill)=>esc(t).replace("___",fill?`<u>${esc(fill)}</u>`:"<u>&nbsp;</u>");
+
+/* ---------- veza ---------- */
+let peer=null,conn=null,code="",name="",joined=false,retryT=0;
+$("#bJoin").onclick=()=>{name=$("#nm").value.trim().slice(0,14);code=$("#cd").value.trim().toUpperCase();
+  if(!name){$("#jmsg").textContent="Upiši ime.";$("#nm").focus();return}
+  if(code.length<5){$("#jmsg").textContent="Upiši kod od 5 znakova s TV-a.";$("#cd").focus();return}
+  if(!window.Peer){$("#jmsg").textContent="Ne mogu učitati biblioteku za povezivanje — provjeri internet.";return}
+  LS.set("dgs_name",name);joined=true;wake();$("#gName").textContent=name;$("#gBody").innerHTML='<p class="big">Spajam se na TV…</p>';show("game");connect()};
+function connect(){clearTimeout(retryT);
+  const go=()=>{try{conn&&conn.close()}catch(e){}conn=peer.connect("tkr-"+code,{reliable:true});const c=conn;let opened=false;
+    c.on("open",()=>{opened=true;status("");c.send({t:"hello",pid,name})});c.on("data",d=>{if(c===conn)onState(d)});
+    c.on("close",()=>{if(c===conn)lost()});c.on("error",()=>{if(c===conn)lost()});setTimeout(()=>{if(!opened&&c===conn)lost()},8000)};
+  if(peer&&!peer.destroyed&&peer.open)go();
+  else{try{peer&&peer.destroy()}catch(e){}peer=new Peer({debug:0});peer.on("open",go);
+    peer.on("error",e=>{if(e.type==="peer-unavailable"){status("TV s kodom "+code+" nije pronađen. Provjeri kod.");retryT=setTimeout(connect,4000)}else lost()});
+    peer.on("disconnected",()=>{try{peer.reconnect()}catch(e){}})}}
+function lost(){if(!joined)return;status("Veza prekinuta — spajam ponovno…");clearTimeout(retryT);retryT=setTimeout(connect,2000)}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&joined){wake();if(!conn||!conn.open)connect()}});
+const tx=m=>{try{conn&&conn.open&&conn.send(m)}catch(e){}};
+
+/* ---------- stanja s TV-a ---------- */
+let S=null,mode="",tmT=0,endAt=0,draft="",editing=false,local={};
+function onState(d){if(!d||typeof d!=="object")return;if(d.t==="full"){joined=false;$("#gBody").innerHTML=`<p class="big">${esc(d.msg)}</p>`;return}S=d;render()}
+function timer(){clearInterval(tmT);endAt=Date.now()+S.left;const t=()=>{const el=$("#tmr");if(!el)return;el.textContent=Math.max(0,Math.ceil((endAt-Date.now())/1000))+" s"};t();tmT=setInterval(t,250)}
+function render(){const d=S,B=$("#gBody"),me=d.players[d.me]||{};
+  $("#gDot").style.background=me.color||"#fff";$("#gName").textContent=me.name||name;
+  $("#gSc").textContent=d.t==="lobby"?"":`${bod(me.score)} · krug ${d.round}/${d.rounds}`;
+  $("#gSc2").innerHTML=d.t==="lobby"||d.t==="write"||d.t==="guess"?"":[...d.players].sort((a,b)=>b.score-a.score).map(p=>`<div><i style="background:${p.color}"></i><span>${esc(p.name)}</span><b>${p.score}</b></div>`).join("");
+  const m=d.t+"|"+d.round;if(m!==mode){if(mode&&(d.t==="write"||d.t==="guess"))buzz(50);mode=m;if(d.t==="write"){draft="";editing=false}}clearInterval(tmT);
+  if(d.t==="lobby"){B.innerHTML=`<p class="big">Čekamo da domaćin pokrene igru…</p><p class="mut">Svi tajno odgovore na isto pitanje. Onda pogađate tko je što napisao – a ti pokušaj napisati nešto po čemu te nitko neće prepoznati!</p>
+    <div class="sc">${d.players.map(p=>`<div><i style="background:${p.color}"></i><span>${esc(p.name)}</span></div>`).join("")}</div>`;return}
+  if(d.t==="end"){const b=[...d.players].sort((a,b)=>b.score-a.score),s=d.st||{},mine=(d.aw||[]).filter(a=>a.who.includes(me.name));
+    B.innerHTML=`<p class="big">Pobjednik: ${esc(b[0].name)}!</p>${mine.length?`<div class="ok">Tvoje nagrade: ${mine.map(a=>esc(a.t)).join(", ")}</div>`:""}
+      <div class="sc"><div><span>Pogođeni autori</span><b>${s.right||0}</b></div><div><span>Puta kad te nitko nije prepoznao</span><b>${s.hidden||0}</b></div><div><span>Glasovi za najsmješnije</span><b>${s.funny||0}</b></div></div><p class="mut">Nova igra kreće s TV-a.</p>`;return}
+  if(d.t==="write"){
+    if(d.ans&&!editing){B.innerHTML=`<p class="q">${esc(d.q)}</p><div class="ok">Tvoj odgovor: „${esc(d.ans)}”</div><p class="mut">Čekamo ostale…</p><button class="btn" id="bEdit">Promijeni</button><p class="mut">Ostalo <b id="tmr"></b></p>`;
+      $("#bEdit").onclick=()=>{draft=d.ans;editing=true;render()};timer();return}
+    if($("#li")&&$("#lf")){timer();return}
+    B.innerHTML=`<p class="q">${esc(d.q)}</p><form id="lf"><input id="li" maxlength="50" autocomplete="off" enterkeyhint="send" placeholder="Tvoj odgovor…"><button class="btn main" style="margin-top:10px">Pošalji</button></form>
+      <p class="mut">Ostalo <b id="tmr"></b> · Tajno! Nitko ne smije vidjeti.</p>`;
+    const inp=$("#li");inp.value=draft||"";$("#lf").onsubmit=e=>{e.preventDefault();const v=inp.value.trim();if(!v)return;draft=v;editing=false;B.innerHTML="";tx({t:"ans",s:v});buzz();inp.blur()};timer();return}
+  if(d.t==="guess"&&d.list){const others=d.list.map((a,i)=>({...a,i})).filter(a=>!a.mine),cur=others.find(a=>d.g[a.i]==null&&local.skip!==a.i);
+    const names=d.authors.map(i=>({i,...d.players[i]}));
+    if(cur){B.innerHTML=`<div class="lbl">Tko je napisao? ${others.filter(a=>d.g[a.i]!=null).length+1}/${others.length}</div><div class="paper" style="font:900 22px/1.3 Rubik,system-ui,sans-serif;margin-bottom:12px">„${esc(cur.t)}”</div>
+      <div class="names">${names.map(p=>`<button class="btn" data-p="${p.i}"><i style="background:${p.color}"></i>${esc(p.name)}</button>`).join("")}</div><p class="mut">Ostalo <b id="tmr"></b></p>`;
+      B.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{tx({t:"g",a:cur.i,p:+b.dataset.p});buzz();S={...S,g:{...S.g,[cur.i]:+b.dataset.p}};render()});timer();return}
+    if(d.f==null&&others.length){B.innerHTML=`<p class="big">Koji je odgovor najsmješniji?</p><div class="names">${others.map(a=>`<button class="btn" data-f="${a.i}">„${esc(a.t)}”</button>`).join("")}</div>
+      <p class="mut">Tvoji odabiri: ${others.map(a=>`${esc(a.t)} → <b>${esc((d.players[d.g[a.i]]||{}).name||"?")}</b>`).join(" · ")}</p><p class="mut">Ostalo <b id="tmr"></b></p>`;
+      B.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{tx({t:"f",a:+b.dataset.f});buzz();S={...S,f:+b.dataset.f};render()});timer();return}
+    B.innerHTML=`<p class="big">Gotovo! Čekamo ostale…</p><div class="sc">${others.map(a=>`<div><span>„${esc(a.t)}”</span><b>${esc((d.players[d.g[a.i]]||{}).name||"?")}</b></div>`).join("")}</div>
+      <p class="mut">Ostalo <b id="tmr"></b></p>`;timer();return}
+  if(d.t==="rev"){const r=d.res;B.innerHTML=`<p class="q">${esc(d.q)}</p>${d.sum&&r?`<div class="ok">Pogođeni autori: ${r.right} · prevareni: ${r.fooled} · 😂 ${r.funny}</div><p class="big">+${me.gain} · ukupno ${bod(me.score)}</p>`
+      :`<p class="big">Gledaj TV – otkrivamo tko je što napisao!</p>`}`;return}
+  B.innerHTML=`<p class="big">…</p>`}
+if(q.get("c")&&$("#nm").value)$("#bJoin").focus();
+}
+</script>
+</body>
+</html>
