@@ -41,6 +41,7 @@ input:focus{outline:none;border-color:var(--blue)}
 .js tr.sum td,.js tr.sum th{background:#f3eedf;font-weight:900;color:#5a5f9a;height:30px}.js tr.sum b{color:#1a9a5c}
 .js tfoot td,.js tfoot th{background:#2a2f7a;color:#fff;font-weight:900;text-align:center;height:38px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.kq{display:block;margin-top:8px;font:700 15px/1.2 Rubik,system-ui,sans-serif;border:0;border-radius:10px;padding:10px 14px;background:#6b5bd6;color:#fff;cursor:pointer}
 </style>
 </head>
 <body>
@@ -131,7 +132,7 @@ const tx=m=>{try{conn&&conn.open&&conn.send(m)}catch(e){}};
 let S=null,armed=null,armT=0,lastRoll=-1,lastTurn=-1,lastKon=-1;
 function onState(d){if(!d||typeof d!=="object")return;
   if(d.t==="full"){joined=false;$("#wmsg").textContent=d.msg;show("wait");return}
-  S=d;
+  S=d;J.ctx.mode=d.mode==="slobodno"?"slobodno":"redom";J.ctx.annCol=d.annCol||null;J.ctx.kreq=!!d.kreq;
   if(d.t==="lobby"){$("#wme").textContent=name;$("#wmsg").textContent="Čekamo da domaćin pokrene igru…";
     $("#who").innerHTML=d.players.map(p=>`<span>${esc(p.name)}</span>`).join("");show("wait");return}
   if(d.t==="end"){const b=[...d.players].sort((a,b)=>b.total-a.total);
@@ -144,21 +145,22 @@ function render(){const d=S,mine=d.turn===d.me,cur=d.players[d.turn]||{};
   const anim=d.roll!==lastRoll&&d.roll>0;lastRoll=d.roll;
   $("#dice").innerHTML=d.dice.map((v,i)=>J.dieHTML(v||i+1,`${d.roll?"":"blank"} ${d.held[i]&&d.roll?"held":""} ${anim&&!d.held[i]?"roll":""}`,i)).join("");
   const can=mine&&J.canRoll(d.sheet,d.roll,d.ann),AC=J.activeCol(d.sheet),RN=k=>J.ROWS.find(r=>r.k===k).n;
-  const A=d.ann?RN(d.ann):"",waitK=mine&&J.needsKontra(d.sheet,d.roll,d.ann),needA=mine&&AC==="n"&&d.roll===1&&!d.ann;
+  const A=d.ann?RN(d.ann):"",waitK=mine&&J.needsKontra(d.sheet,d.roll,d.ann),needA=mine&&J.mustAnnounce(d.sheet,d.roll,d.ann),AK=d.annCol||AC,askK=mine&&J.canAskKontra(d.sheet,d.roll,d.ann);
   $("#bRoll").disabled=!can;
   $("#bRoll").textContent=!mine?"Čekaj svoj potez":waitK?"Čeka se kontra najava":needA?"Prvo najavi redak":d.roll===0?"Baci kockice":d.roll>=3?"Upiši u tablicu":`Baci ponovno (još ${3-d.roll})`;
   $("#hint").innerHTML=!mine?"Gledaj na TV-u kako ide."
-    :waitK?`Kontra najava: čekaj da ti <em>${esc(d.kontraBy||"")}</em> najavi redak.`
-    :AC==="k"&&A?`${esc(d.annBy||"Protivnik")} ti je najavio <em>${esc(A)}</em>${d.roll?" — upiši u stupac Kon. (dvaput)":" — baci kockice."}`
+    :waitK?`Kontra najava: čekaj da ti <em>${esc(d.kontraBy||"")}</em> najavi redak.${d.mode==="slobodno"&&d.kreq&&J.openCols(d.sheet).some(c=>c!=="k")?` <button class="kq" data-kq="0">Odustani od kontre</button>`:""}`
+    :AK==="k"&&A?`${esc(d.annBy||"Protivnik")} ti je najavio <em>${esc(A)}</em>${d.roll?" — upiši u stupac Kon. (dvaput)":" — baci kockice."}`
     :needA?"Najava: dodirni (dvaput) prazno polje u stupcu Naj. koje najavljuješ."
-    :AC==="n"&&A?`Najavio si <em>${esc(A)}</em>${d.roll?" — upiši u stupac Naj. (dvaput)":""}`
-    :d.roll===0?"Baci kockice za početak poteza."
+    :AK==="n"&&A?`Tvoja najava: <em>${esc(A)}</em>${d.roll?" — upiši u stupac Naj. (dvaput)":""}`
+    :d.roll===0?(d.mode==="slobodno"?"Baci kockice – upisuješ u bilo koji stupac (Dolje odozgo, Gore odozdo)."+(askK?` <button class="kq" data-kq="1">Zatraži kontra najavu</button>`:""):"Baci kockice za početak poteza.")
     :"Dodirni kockice koje zadržavaš ili polje u tablici (dvaput) za upis.";
   const K=$("#kon");
   if(d.kontra){K.classList.add("on");K.innerHTML=`<p>Kontra najava: odaberi što ${esc(d.kontra.for)} mora baciti</p><div class="g">${d.kontra.rows.map(r=>`<button data-r="${r}" class="${armed==="kon|"+r?"arm":""}">${armed==="kon|"+r?"Najavi!":esc(RN(r))}</button>`).join("")}</div>`;
     if(lastKon!==d.turn){lastKon=d.turn;buzz()}}else K.classList.remove("on");
   $("#sheet").innerHTML=J.sheetHTML(d.sheet,{dice:d.dice,roll:d.roll,ann:d.ann,active:mine,armed});
   $("#lb").innerHTML=d.players.map((p,i)=>`<span class="${i===d.turn?"cur":""}">${esc(p.name)} ${p.total}</span>`).join("");}
+$("#hint").addEventListener("click",e=>{const b=e.target.closest("[data-kq]");if(!b||!S||S.turn!==S.me)return;tx({t:b.dataset.kq==="1"?"kreq":"kcancel"});buzz()});
 $("#bRoll").onclick=()=>{if(!S||S.turn!==S.me)return;armed=null;tx({t:"roll",held:S.held});buzz()};
 $("#dice").addEventListener("click",e=>{const b=e.target.closest(".die");if(!b||!S||S.turn!==S.me||S.roll<1||S.roll>=3)return;
   const i=+b.dataset.i;S.held=S.held.map((h,j)=>j===i?!h:h);render();tx({t:"hold",held:S.held})});

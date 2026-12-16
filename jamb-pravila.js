@@ -1,5 +1,6 @@
 /* Jamb – pravila i bodovanje (zajedničko za TV i mobitel)
-   6 kockica, broji se 5 najboljih. Stupci se igraju strogo redom: Dolje, Gore, Slobodno, Najava, Kontra najava.
+   6 kockica, broji se 5 najboljih. Dva načina: „redom” – stupci se igraju strogo redom (Dolje, Gore, Slobodno, Najava, Kontra),
+   ili „slobodno” – upisuje se u bilo koji stupac (Dolje i dalje odozgo, Gore odozdo; Kontru igrač sam zatraži prije bacanja).
    Najava: nakon 1. bacanja igrač najavi redak. Kontra: prije 1. bacanja prethodni igrač najavi redak.
    1–6: zbroj tog broja (najviše 5 kockica); bonus +30 ako je zbroj 1–6 ≥ 60.
    Max/Min: zbroj 5 najvećih / najmanjih; sredina = (Max − Min) × jedinice.
@@ -24,21 +25,38 @@ function score(row,d){
   return 0}
 function newSheet(){const s={};for(const c of CK){s[c]={};for(const r of RK)s[c][r]=null}return s}
 const nextDown=sh=>RK.find(r=>sh.d[r]==null),nextUp=sh=>[...RK].reverse().find(r=>sh.g[r]==null);
-/* stupac koji se trenutno igra (strogo redom) */
-const activeCol=sh=>CK.find(c=>RK.some(r=>sh[c][r]===null))||null;
+/* način igre: ctx.mode = "redom" | "slobodno"; ctx.annCol = stupac najave ("n" ili "k"); ctx.kreq = igrač je zatražio kontru */
+const ctx={mode:"redom",annCol:null,kreq:false};
+const free=()=>ctx.mode==="slobodno";
+const openCols=sh=>CK.filter(c=>RK.some(r=>sh[c][r]===null));
+const onlyNK=sh=>openCols(sh).every(c=>c==="n"||c==="k");
+/* stupac koji se trenutno igra (u načinu „redom”) */
+const activeCol=sh=>free()?null:(CK.find(c=>RK.some(r=>sh[c][r]===null))||null);
+/* u koji stupac ide najava */
+const annColOf=sh=>free()?ctx.annCol:activeCol(sh);
 /* smije li se upisati u ćeliju nakon bacanja broj `roll` (1–3); ann = najavljeni redak ili null */
 function allowed(sh,col,row,roll,ann){
-  if(roll<1||!sh[col]||sh[col][row]!==null||col!==activeCol(sh))return false;
+  if(roll<1||!sh[col]||sh[col][row]!==null)return false;
+  if(free()){if(ann)return col===ctx.annCol&&row===ann;
+    if(col==="d")return nextDown(sh)===row;if(col==="g")return nextUp(sh)===row;if(col==="s")return true;return false}
+  if(col!==activeCol(sh))return false;
   if(col==="d")return nextDown(sh)===row;
   if(col==="g")return nextUp(sh)===row;
   if(col==="s")return true;
   return row===ann}
 /* najava: nakon 1. bacanja, u stupcu Naj. */
-const canAnnounce=(sh,row,roll,ann)=>activeCol(sh)==="n"&&roll===1&&!ann&&sh.n[row]===null;
+const canAnnounce=(sh,row,roll,ann)=>free()?roll===1&&!ann&&sh.n[row]===null:activeCol(sh)==="n"&&roll===1&&!ann&&sh.n[row]===null;
+/* mora li igrač najaviti prije sljedećeg bacanja */
+const mustAnnounce=(sh,roll,ann)=>free()?roll>=1&&!ann&&onlyNK(sh)&&RK.some(r=>sh.n[r]===null):activeCol(sh)==="n"&&roll===1&&!ann;
 /* kontra: prije 1. bacanja, redak bira prethodni igrač */
-const needsKontra=(sh,roll,ann)=>activeCol(sh)==="k"&&roll===0&&!ann;
+const needsKontra=(sh,roll,ann)=>free()?roll===0&&!ann&&RK.some(r=>sh.k[r]===null)&&(ctx.kreq||openCols(sh).every(c=>c==="k")):activeCol(sh)==="k"&&roll===0&&!ann;
+/* u slobodnom načinu igrač smije sam zatražiti kontru prije prvog bacanja */
+const canAskKontra=(sh,roll,ann)=>free()&&roll===0&&!ann&&!ctx.kreq&&RK.some(r=>sh.k[r]===null);
 const kontraRows=sh=>RK.filter(r=>sh.k[r]===null);
-function canRoll(sh,roll,ann){if(roll>=3)return false;const c=activeCol(sh);if(!c)return false;
+function canRoll(sh,roll,ann){if(roll>=3||!openCols(sh).length)return false;
+  if(free()){if(needsKontra(sh,roll,ann))return false;if(ann)return true;if(mustAnnounce(sh,roll,ann))return false;
+    if(roll===0&&openCols(sh).every(c=>c==="k"))return false;return true}
+  const c=activeCol(sh);
   if(c==="k"&&!ann)return false;if(c==="n"&&roll>=1&&!ann)return false;return true}
 const filled=sh=>CK.reduce((a,c)=>a+RK.filter(r=>sh[c][r]!==null).length,0);
 const full=sh=>filled(sh)>=TOTAL_CELLS;
@@ -54,7 +72,7 @@ function sheetHTML(sh,o={}){const S=sums(sh),act=o.active&&o.roll>0,AC=activeCol
     if(val!==null)return`<td class="f">${val}</td>`;
     if(act&&allowed(sh,c,r,o.roll,o.ann)){const p=score(r,o.dice);return`<td class="can${o.ann===r&&(c==="n"||c==="k")?" ann":""}${o.armed===key?" arm":""}" data-c="${c}" data-r="${r}">${o.armed===key?"upiši "+p:p}</td>`}
     if(act&&c==="n"&&canAnnounce(sh,r,o.roll,o.ann))return`<td class="nann${o.armed==="ann|"+r?" arm":""}" data-c="n" data-r="${r}" data-ann="1">${o.armed==="ann|"+r?"najavi?":""}</td>`;
-    if((c==="n"||c==="k")&&c===AC&&o.ann===r)return`<td class="ann">${c==="n"?"najava":"kontra"}</td>`;
+    if((c==="n"||c==="k")&&c===annColOf(sh)&&o.ann===r)return`<td class="ann">${c==="n"?"najava":"kontra"}</td>`;
     return`<td></td>`};
   const rowH=r=>`<tr><th>${esc(r.n)}</th>${CK.map(c=>cell(c,r.k)).join("")}</tr>`;
   const sumH=(lbl,f)=>`<tr class="sum"><th>${lbl}</th>${CK.map(c=>`<td>${f(S[c])}</td>`).join("")}</tr>`;
@@ -66,6 +84,6 @@ function sheetHTML(sh,o={}){const S=sums(sh),act=o.active&&o.roll>0,AC=activeCol
 /* kockica kao HTML s točkicama */
 const PIPS={1:[5],2:[1,9],3:[1,5,9],4:[1,3,7,9],5:[1,3,5,7,9],6:[1,3,4,6,7,9]};
 const dieHTML=(v,cls="",i)=>`<button class="die ${cls}" ${i!=null?`data-i="${i}"`:""} aria-label="kockica ${v||"?"}">${[1,2,3,4,5,6,7,8,9].map(p=>`<i class="${(PIPS[v]||[]).includes(p)?"on":""}"></i>`).join("")}</button>`;
-return{COLS,ROWS,RK,CK,TOTAL_CELLS,score,newSheet,allowed,canAnnounce,canRoll,activeCol,needsKontra,kontraRows,filled,full,sums,sheetHTML,dieHTML,esc,nextDown,nextUp};
+return{COLS,ROWS,RK,CK,TOTAL_CELLS,score,newSheet,allowed,canAnnounce,canRoll,activeCol,needsKontra,kontraRows,filled,full,sums,sheetHTML,dieHTML,esc,nextDown,nextUp,ctx,mustAnnounce,canAskKontra,annColOf,openCols};
 })();
 if(typeof module!=="undefined")module.exports=window.JAMB;
