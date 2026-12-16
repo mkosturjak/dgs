@@ -3,7 +3,7 @@
 Društvene igre za cijelu obitelj na pametnom TV-u. TV je ploča, a mobiteli su kontroleri.
 Nema instalacije ni registracije: otvoriš stranicu na TV-u, skeniraš QR kod mobitelom i igraš.
 
-Sve radi kao obična web-stranica (HTML + JavaScript), pa se može besplatno objaviti na **GitHub Pages**.
+Sve radi kao obična web-stranica (HTML + JavaScript).
 
 ---
 
