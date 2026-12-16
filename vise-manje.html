@@ -228,10 +228,15 @@ const ST=()=>({ok:0,fast:0,streak:0,best:0});
 const AW=[["Enciklopedija","ok",n=>`${n} točnih odgovora`],["Brzi prsti","fast",n=>`${n}× najbrži točan`],["Najduži niz","best",n=>`${n} točnih zaredom`]];
 let onSecond=null;
 function fmt(c,v){if(c.year)return String(v);const s=v>=100?Math.round(v).toLocaleString("hr-HR"):String(+v.toFixed(2)).replace(".",",");return(c.approx?"oko ":"")+s+(c.unit?" "+c.unit:"")}
-function makePair(){for(let t=0;t<400;t++){const c=pick(D);if(c.id===G.lastCat&&D.length>1&&t<300)continue;const a=pick(c.items),b=pick(c.items);if(a===b)continue;
-    const ok=c.year?Math.abs(a[1]-b[1])>=5:Math.max(a[1],b[1])/Math.min(a[1],b[1])>=1.15;if(!ok)continue;
-    const key=c.id+":"+[a[0],b[0]].sort().join("|");if(USEDP.has(key)&&t<350)continue;USEDP.add(key);USEDP.save();G.lastCat=c.id;
-    const win=c.low?(a[1]<b[1]?0:1):(a[1]>b[1]?0:1);return{c,a,b,win}}
+/* težina: na početku smije biti do 3× razlike, a prema kraju samo do 1,6× (godine: od 150 do 40 godina razlike) */
+function maxDiff(c){const t=ROUNDS>1?(G.round-1)/(ROUNDS-1):0;return c.year?150-110*t:3-1.4*t}
+function close(c,a,b,mx){if(c.year){const d=Math.abs(a[1]-b[1]);return d>=5&&d<=mx}const r=Math.max(a[1],b[1])/Math.min(a[1],b[1]);return r>=1.15&&r<=mx}
+function makePair(){const cats=shuffle(D.filter(c=>c.id!==G.lastCat).concat(D.filter(c=>c.id===G.lastCat)));
+  for(const loose of [1,1.5,2.5])for(const c of cats){const mx=c.year?maxDiff(c)*loose:1+(maxDiff(c)-1)*loose;
+    const pairs=[];for(let i=0;i<c.items.length;i++)for(let j=i+1;j<c.items.length;j++){const a=c.items[i],b=c.items[j];
+      if(a[0]===b[0]||!close(c,a,b,mx))continue;const key=c.id+":"+[a[0],b[0]].sort().join("|");if(USEDP.has(key))continue;pairs.push([a,b,key])}
+    if(!pairs.length)continue;const [x,y,key]=pick(pairs),[a,b]=Math.random()<.5?[x,y]:[y,x];USEDP.add(key);USEDP.save();G.lastCat=c.id;
+    return{c,a,b,win:c.low?(a[1]<b[1]?0:1):(a[1]>b[1]?0:1)}}
   USEDP.clear();USEDP.save();return makePair()}
 function gameState(p){const q=G.q;return{q:q?{text:q.c.q,a:q.a[0],b:q.b[0],cat:q.c.id}:null,mine:p.ans??null,
   rev:G.phase==="rev"?{win:q.win,va:fmt(q.c,q.a[1]),vb:fmt(q.c,q.b[1]),ok:p.ok,gain:p.gain,streak:p.st.streak}:null}}
