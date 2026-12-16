@@ -25,7 +25,7 @@ Sve radi kao obična web-stranica (HTML + JavaScript).
 
 ## Kako se igra
 
-1. Na TV-u otvori adresu stranice, npr. `https://TVOJE-IME.github.io/IME-REPOZITORIJA/`.
+1. Na TV-u otvori adresu stranice.
 2. Odaberi igru **daljinskim** ili **mobitelom**: izbornik ima mali QR kod „Biraj igru mobitelom”.
 3. Igrači skeniraju QR kod (ili upišu kod od 5 slova) i upišu ime.
 4. Igra kreće gumbom **Počni igru** na TV-u ili na mobitelu.
@@ -33,17 +33,6 @@ Sve radi kao obična web-stranica (HTML + JavaScript).
 **Upravljanje s mobitela:** u svakoj igri dolje desno je gumb **📺 TV**. Preko njega se pokreće igra, ide dalje, završava igra ili se prelazi u drugu igru. Svi mobiteli tada prelaze zajedno, bez ponovnog skeniranja.
 
 > Savjet: na TV-u pritisni **Cijeli zaslon**. TV i mobiteli trebaju internet jer se spajaju preko PeerJS posrednika, ali ne moraju biti na istoj Wi-Fi mreži.
-
----
-
-## Objava na GitHub Pages
-
-1. Napravi novi **javni** repozitorij na GitHubu.
-2. Učitaj sve datoteke iz ove mape u korijen repozitorija (**Add file → Upload files**).
-3. Otvori **Settings → Pages** i pod *Build and deployment* odaberi **Deploy from a branch**, granu `main` i mapu `/ (root)`.
-4. Nakon minutu-dvije stranica je na `https://TVOJE-IME.github.io/IME-REPOZITORIJA/`.
-
-Kad mijenjaš neku datoteku, samo je ponovno učitaj (zamijeni staru). Promjena se vidi za minutu-dvije. Ako TV prikazuje staru verziju, osvježi stranicu.
 
 ---
 
