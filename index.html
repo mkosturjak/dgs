@@ -42,6 +42,11 @@ h1{font:900 clamp(30px,8vmin,110px)/.95 Rubik,system-ui,sans-serif;margin:0;lett
 .die i{border-radius:50%}.die i.on{background:radial-gradient(circle at 35% 35%,#3a3f8a,#14173d)}
 .die:nth-child(1){transform:rotate(-12deg)}.die:nth-child(2){transform:translateY(-2vmin) rotate(8deg)}.die:nth-child(3){transform:rotate(-3deg)}
 .map{width:100%;height:13vmin}.map path{fill:#f6f0dc;stroke:#2a2f7a;stroke-width:1.4}.map polyline{fill:none;stroke:var(--acc);stroke-width:3;stroke-dasharray:6 4;stroke-linecap:round}.map circle{fill:var(--acc);stroke:#fff;stroke-width:2}
+.games{grid-template-columns:repeat(5,minmax(0,1fr));gap:1.6vmin;max-width:204vmin}
+.card{grid-template-columns:12vmin minmax(0,1fr);gap:1.2vmin;min-height:15.5vmin;padding:1.2vmin 1.5vmin}
+.card h2{font-size:max(15px,2.7vmin)}.card p{font-size:max(11px,1.6vmin)}
+.card .art{max-width:12vmin;overflow:visible}.card .art>svg{max-width:12vmin;max-height:11vmin}
+.tile{font-size:4.4vmin;padding:.8vmin 2.4vmin}.die{width:3.6vmin;padding:1vmin}.art:has(.die){gap:.6vmin}
 @media(max-width:800px){.games{grid-template-columns:1fr 1fr}}@media(max-width:640px){.games{grid-template-columns:1fr}.card{min-height:0}}
 </style>
 <div class="games">
@@ -99,6 +104,30 @@ h1{font:900 clamp(30px,8vmin,110px)/.95 Rubik,system-ui,sans-serif;margin:0;lett
     <div class="art"><svg viewBox="0 0 100 100" aria-hidden="true" style="height:12vmin;width:12vmin"><rect width="100" height="100" rx="8" fill="#fff" stroke="#c9d3e6" stroke-width="2"/><rect x="8" y="8" width="84" height="84" fill="none" stroke="#2a2f7a" stroke-width="1.6"/><rect x="22" y="22" width="56" height="56" fill="none" stroke="#2a2f7a" stroke-width="1.6"/><rect x="36" y="36" width="28" height="28" fill="none" stroke="#2a2f7a" stroke-width="1.6"/><line x1="50" y1="8" x2="50" y2="36" stroke="#2a2f7a" stroke-width="1.6"/><line x1="50" y1="64" x2="50" y2="92" stroke="#2a2f7a" stroke-width="1.6"/><line x1="8" y1="50" x2="36" y2="50" stroke="#2a2f7a" stroke-width="1.6"/><line x1="64" y1="50" x2="92" y2="50" stroke="#2a2f7a" stroke-width="1.6"/><line x1="8" y1="8" x2="92" y2="8" stroke="#ff5a36" stroke-width="3" opacity=".7"/><circle cx="8" cy="8" r="6" fill="#fbf8ef" stroke="#191c45" stroke-width="1.4"/><circle cx="50" cy="8" r="6" fill="#fbf8ef" stroke="#191c45" stroke-width="1.4"/><circle cx="92" cy="8" r="6" fill="#fbf8ef" stroke="#191c45" stroke-width="1.4"/><circle cx="50" cy="22" r="6" fill="#191c45" stroke="#fbf8ef" stroke-width="1.4"/><circle cx="78" cy="50" r="6" fill="#191c45" stroke="#fbf8ef" stroke-width="1.4"/><circle cx="64" cy="50" r="6" fill="#fbf8ef" stroke="#191c45" stroke-width="1.4"/><circle cx="64" cy="64" r="6" fill="#191c45" stroke="#fbf8ef" stroke-width="1.4"/><circle cx="22" cy="78" r="6" fill="#191c45" stroke="#fbf8ef" stroke-width="1.4"/><circle cx="8" cy="92" r="6" fill="#191c45" stroke="#fbf8ef" stroke-width="1.4"/></svg></div>
     <div><h2>Mlin</h2><p>Dvoje ili protiv računala · potezi na mobitelu</p></div>
   </button>
+  <button class="card" id="gBrj" style="--r:1.2deg">
+    <div class="art"><svg viewBox="0 0 220 120" aria-hidden="true" style="width:100%;height:9vmin"><line x1="14" y1="78" x2="206" y2="78" stroke="#2a2f7a" stroke-width="4" stroke-linecap="round"/>
+      <g stroke="#2a2f7a" stroke-width="3"><line x1="30" y1="70" x2="30" y2="86"/><line x1="70" y1="70" x2="70" y2="86"/><line x1="110" y1="70" x2="110" y2="86"/><line x1="150" y1="70" x2="150" y2="86"/><line x1="190" y1="70" x2="190" y2="86"/></g>
+      <circle cx="96" cy="78" r="9" fill="#2a6df4"/><circle cx="162" cy="78" r="9" fill="#1a9a5c"/><path d="M128 20v50" stroke="#ff5a36" stroke-width="5"/><rect x="104" y="8" width="48" height="26" rx="8" fill="#ff5a36"/><text x="128" y="28" text-anchor="middle" font-size="19" font-weight="900" fill="#fff" font-family="Rubik,sans-serif">1991</text></svg></div>
+    <div><h2>Pogodi broj</h2><p>Koliko? Koje godine? Najbliži odgovor nosi bodove</p></div>
+  </button>
+  <button class="card" id="gPrs" style="--r:-1.3deg">
+    <div class="art"><svg viewBox="0 0 120 120" aria-hidden="true" style="height:11vmin;width:11vmin"><rect x="52" y="6" width="16" height="12" rx="3" fill="#2a2f7a"/><circle cx="60" cy="66" r="44" fill="#fff" stroke="#2a2f7a" stroke-width="6"/>
+      <path d="M60 66V34" stroke="#ff5a36" stroke-width="6" stroke-linecap="round"/><path d="M60 66 82 80" stroke="#2a2f7a" stroke-width="5" stroke-linecap="round"/><circle cx="60" cy="66" r="6" fill="#2a2f7a"/><path d="M96 20l-10 18h10l-8 16" fill="none" stroke="#f2b705" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div><h2>Najbrži prst</h2><p>Reakcija, štoperica, tapkanje, boje, račun</p></div>
+  </button>
+  <button class="card" id="gPot" style="--r:.9deg">
+    <div class="art"><svg viewBox="0 0 100 100" aria-hidden="true" style="height:11vmin;width:11vmin"><rect width="100" height="100" rx="8" fill="#dceefb"/>
+      <g stroke="#b8d4ee" stroke-width="1.4"><path d="M20 0v100M40 0v100M60 0v100M80 0v100M0 20h100M0 40h100M0 60h100M0 80h100"/></g>
+      <rect x="22" y="42" width="56" height="16" rx="8" fill="#5b6488"/><rect x="62" y="42" width="16" height="16" fill="#ff5a36"/><path d="M65 45l10 10M75 45l-10 10" stroke="#fff" stroke-width="3"/>
+      <circle cx="30" cy="70" r="4" fill="#2a6df4"/><circle cx="70" cy="22" r="4" fill="#2a6df4"/><rect x="2" y="22" width="16" height="36" rx="8" fill="#5b6488"/></svg></div>
+    <div><h2>Potapanje brodova</h2><p>Tajna flota na mobitelu · dvoje ili protiv računala</p></div>
+  </button>
+  <button class="card" id="gTrt" style="--r:-.9deg">
+    <div class="art"><svg viewBox="0 0 120 120" aria-hidden="true" style="height:11vmin;width:11vmin"><rect x="16" y="56" width="72" height="44" rx="6" fill="#fbe3ef" stroke="#2a2f7a" stroke-width="4"/>
+      <path d="M16 70q9 8 18 0t18 0 18 0 18 0" fill="none" stroke="#e0457b" stroke-width="5"/><path d="M52 56V38" stroke="#2a2f7a" stroke-width="4"/><path d="M52 24q7 8 0 14q-7-6 0-14z" fill="#f2b705"/>
+      <path d="M62 56l26-14v14z" fill="#fff" stroke="#2a2f7a" stroke-width="3"/><circle cx="88" cy="88" r="16" fill="#fff8" stroke="#ff5a36" stroke-width="6"/><path d="M100 100l12 12" stroke="#ff5a36" stroke-width="8" stroke-linecap="round"/></svg></div>
+    <div><h2>Tko je pojeo tortu?</h2><p>Detektivska igra kao Cluedo · 2–6 igrača</p></div>
+  </button>
 </div>
 <style>
 .foot{display:flex;align-items:center;justify-content:space-between;gap:3vmin;max-width:180vmin}
@@ -129,8 +158,12 @@ $("#gEmo").onclick=()=>{location.href="emoji.html"};
 $("#gVim").onclick=()=>{location.href="vise-manje.html"};
 $("#gTkr").onclick=()=>{location.href="tko-rekao.html"};
 $("#gMln").onclick=()=>{location.href="mlin.html"};
+$("#gBrj").onclick=()=>{location.href="pogodi-broj.html"};
+$("#gPrs").onclick=()=>{location.href="prst.html"};
+$("#gPot").onclick=()=>{location.href="brodovi.html"};
+$("#gTrt").onclick=()=>{location.href="torta.html"};
 $("#bFull").onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}};
-const items=()=>[$("#gDgs"),$("#gJamb"),$("#gPut"),$("#gCrt"),$("#gLaz"),$("#gMaf"),$("#gEmo"),$("#gVim"),$("#gTkr"),$("#gMln"),$("#bFull")];
+const items=()=>[$("#gDgs"),$("#gJamb"),$("#gPut"),$("#gCrt"),$("#gLaz"),$("#gMaf"),$("#gEmo"),$("#gVim"),$("#gTkr"),$("#gMln"),$("#gBrj"),$("#gPrs"),$("#gPot"),$("#gTrt"),$("#bFull")];
 let last="gDgs";try{last=localStorage.getItem("igre_zadnja")||"gDgs"}catch(e){}
 addEventListener("click",e=>{const c=e.target.closest(".card");if(c)try{localStorage.setItem("igre_zadnja",c.id)}catch(err){}},true);
 function move(dx,dy){const all=items(),a=document.activeElement;if(!all.includes(a)){all[0].focus();return}
