@@ -7,7 +7,8 @@ var GAMES={hub:["index.html","izbor.html","Izbornik igara"],dgs:["dgs.html","pla
   laz:["laze.html","laze-igrac.html","Tko laže?"],maf:["mafija.html","mafija-igrac.html","Mafija"],
   emo:["emoji.html","emoji-igrac.html","Pogodi po emojijima"],vim:["vise-manje.html","vise-manje-igrac.html","Više ili manje"],tkr:["tko-rekao.html","tko-rekao-igrac.html","Tko je to rekao?"],
   mln:["mlin.html","mlin-igrac.html","Mlin"],brj:["pogodi-broj.html","pogodi-broj-igrac.html","Pogodi broj"],prs:["prst.html","prst-igrac.html","Najbrži prst"],
-  pot:["brodovi.html","brodovi-igrac.html","Potapanje brodova"],trt:["torta.html","torta-igrac.html","Tko je pojeo tortu?"]};
+  pot:["brodovi.html","brodovi-igrac.html","Potapanje brodova"],trt:["torta.html","torta-igrac.html","Tko je pojeo tortu?"],
+  pik:["pikado.html","pikado-igrac.html","Pikado"],kug:["kuglanje.html","kuglanje-igrac.html","Kuglanje"],lab:["labirint.html","labirint-igrac.html","Labirint s kuglicom"],aut:["auti.html","auti-igrac.html","Utrka autića"],boj:["boje.html","boje-igrac.html","Lov na boje"],sko:["skok.html","skok-igrac.html","Vikni i skoči"],ton:["ton.html","ton-igrac.html","Pogodi ton"]};
 var HIDE={bFull:1,bHome:1,bHome2:1,bMenu:1,bGames:1,vMenu:1,bLBack:1,bBack:1,bMan:1,bDig:1,bSet:1};
 var ASK={bEnd:1,rEnd:1,bSkip:1};
 var page=(location.pathname.split("/").pop()||"index.html").toLowerCase(),cur="hub";

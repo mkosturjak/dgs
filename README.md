@@ -14,12 +14,7 @@ Sve radi kao obična web-stranica (HTML + JavaScript), pa se može besplatno obj
 | **Država, grad, selo** | 1+ | Klasika na papiru ili na mobitelima: slovo, odbrojavanje, rječnik koji sam provjerava odgovore, glasanje i bodovi za brzinu. |
 | **Jamb** | 1–8 | 6 kockica (broji se 5 najboljih). Stupci Dolje, Gore, Slobodno, Najava i Kontra najava. Upisuje se u **bilo koji stupac** (Dolje odozgo, Gore odozdo). Igra se sprema i može se nastaviti. |
 | **Čovječe, ne ljuti se** | 2–4 | Klasična ploča: šestica za izlazak, 3 pokušaja, izbacivanje kući. Kockica se baca na mobitelu, a prazna mjesta može popuniti računalo. |
-| **Pogodi broj** (`pogodi-broj-pitanja.js`): kategorija, pitanje, točan broj i jedinica (`"g"` znači godina).
-```js
-["Hrvatska","Koliko stanovnika ima Zagreb prema popisu 2021.?",767131,"stanovnika"],
-```
-
-**Crtaj i pogađaj** | 3+ | Jedan crta na mobitelu, ostali pogađaju. Više od 1400 riječi u tri težine. |
+| **Crtaj i pogađaj** | 3+ | Jedan crta na mobitelu, ostali pogađaju. Više od 1700 riječi u tri težine. |
 | **Tko laže?** | 3–8 | Svi izmisle lažni odgovor na čudno pitanje, a onda traže istinu. |
 | **Mafija** | 4–12 | Tajne uloge (mafija, doktor, detektiv, građani). TV vodi noć i dan, a glasa se na mobitelu. |
 | **Pogodi po emojijima** | 2–8 | Film, bajka, izreka ili mjesto u sličicama. Prvi pogodak nosi najviše bodova. |
@@ -30,6 +25,13 @@ Sve radi kao obična web-stranica (HTML + JavaScript), pa se može besplatno obj
 | **Najbrži prst** | 1–8 | Brzinski izazovi koji se igraju i mjere na mobitelu: reakcija, štoperica na 5,00 s, tapkanje, boje i brzi račun. |
 | **Potapanje brodova** | 2 | Dvoje ili jedan igrač protiv računala. Tajna flota na mobitelu, gađanje dodirom, pogodak znači još jedan hitac. TV prikazuje obje mreže bez brodova. |
 | **Tko je pojeo tortu?** | 2–6 | Detektivska igra kao Cluedo: 6 sumnjivaca, 6 pribora, 9 soba. Sumnjaš, drugi ti tajno pokažu kartu, a bilježnica na mobitelu sama bilježi tragove. Kriva optužba izbacuje iz pogađanja. |
+| **Pikado** | 1–8 | Mobitel je strelica: uperiš ga u TV, ciljaš i zamahneš. Na bodove ili 301 do nule. |
+| **Kuglanje** | 1–6 | Namjestiš kuglu, zamahneš mobitelom i pustiš prst. Pravo bodovanje (strike, spare), a zakretom zgloba dobiješ falš. |
+| **Labirint s kuglicom** | 1–8 | Svi istodobno nagibom mobitela kotrljaju svoju kuglicu do cilja i izbjegavaju rupe. |
+| **Utrka autića** | 1–8 | Mobitel je volan, dodir je turbo. Četiri staze, a računalo popunjava do četiri autića. |
+| **Lov na boje** | 1–8 | TV zada boju, a igrači po stanu traže predmet te boje i snime ga kamerom. |
+| **Vikni i skoči** | 1–8 | Lik skače na glas iz mikrofona: što glasnije, to više. |
+| **Pogodi ton** | 1–8 | Poslušaš ton ili kratku melodiju i otpjevaš je, a TV uživo crta koliko si blizu. |
 
 ---
 
@@ -66,6 +68,7 @@ Kad mijenjaš neku datoteku, samo je ponovno učitaj (zamijeni staru). Promjena 
 | `index.html` | Izbornik igara na TV-u (s QR kodom za biranje mobitelom) |
 | `izbor.html` | Izbornik igara na mobitelu |
 | `daljinski.js`, `daljinski-mob.js` | Upravljanje TV-om s mobitela i zajednički prelazak u drugu igru |
+| `senzori.js` | Nagib, zamah, mikrofon i kamera mobitela (za igre sa senzorima) |
 | `peerjs.min.js` | Povezivanje TV-a i mobitela (PeerJS) |
 | `qrcode.js` | Izrada QR koda |
 
@@ -87,6 +90,13 @@ Kad mijenjaš neku datoteku, samo je ponovno učitaj (zamijeni staru). Promjena 
 | Najbrži prst | `prst.html` | `prst-igrac.html` | – |
 | Potapanje brodova | `brodovi.html` | `brodovi-igrac.html` | – |
 | Tko je pojeo tortu? | `torta.html` | `torta-igrac.html` | – |
+| Pikado | `pikado.html` | `pikado-igrac.html` | `senzori.js` |
+| Kuglanje | `kuglanje.html` | `kuglanje-igrac.html` | `senzori.js` |
+| Labirint s kuglicom | `labirint.html` | `labirint-igrac.html` | `senzori.js` |
+| Utrka autića | `auti.html` | `auti-igrac.html` | `senzori.js` |
+| Lov na boje | `boje.html` | `boje-igrac.html` | `senzori.js` |
+| Vikni i skoči | `skok.html` | `skok-igrac.html` | `senzori.js` |
+| Pogodi ton | `ton.html` | `ton-igrac.html` | `senzori.js` |
 
 Datoteke `putovanje*.html`, `putovanje-karta.js`, `putovanje-pitanja.js` i `putovanje-reljef.jpg` pripadaju staroj igri Putovanje po Hrvatskoj. Izbornik ih više ne koristi, pa se mogu obrisati.
 
@@ -116,9 +126,26 @@ Svi podaci su u običnim `.js` datotekama i mogu se uređivati izravno na GitHub
 ["Šibenik",42599],
 ```
 
+**Pogodi broj** (`pogodi-broj-pitanja.js`): kategorija, pitanje, točan broj i jedinica (`"g"` znači godina).
+```js
+["Hrvatska","Koliko stanovnika ima Zagreb prema popisu 2021.?",767131,"stanovnika"],
+```
+
 **Crtaj i pogađaj** (`crtanje-rijeci.js`): riječi su odvojene zarezima, a ima tri popisa: `1:` lako, `2:` srednje i `3:` teško.
 
 **Država, grad, selo** (`rjecnik.js`): rječnik je velik i generiran programom, pa ga je najlakše ne dirati ručno. Odgovori kojih nema u rječniku ionako idu na glasanje.
+
+---
+
+## Igre sa senzorima
+
+Pikado, Kuglanje, Labirint, Utrka autića, Lov na boje, Vikni i skoči i Pogodi ton koriste senzore mobitela.
+
+- Igrač na mobitelu dodirne **Uključi senzor / mikrofon / kameru** i odabere „Dopusti”. To treba ponoviti u svakoj igri.
+- Rade samo preko `https` adrese (GitHub Pages to ima), ne i kad se datoteka otvori izravno s diska.
+- Ako mobitel nema senzor ili ga ne dopušta, igre s pokretom i Vikni i skoči mogu se igrati i dodirom.
+- Zvuk se ne snima i ne šalje. U Lovu na boje na TV ide samo mali isječak snimljenog predmeta.
+- Kod zamaha čvrsto drži mobitel!
 
 ---
 

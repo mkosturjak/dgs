@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Utrka autića – igrač</title>
+<meta name="claude:search" content="Mobilni volan za Utrku autića: nagib skreće, dodir je turbo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;900&family=Caveat:wght@700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: vragolasto, tajno, palcem
+   IDEA: kartica s lažima u džepu
+   PICTURE: pitanje gore, veliko polje za laž ili popis odgovora
+   COLOUR and TYPE: tinta #191c45, papir #fbf8ef, rajčica #ff5a36; Rubik + Caveat
+   LAYOUT: jedan stupac */
+:root{color-scheme:dark;--bg:#191c45;--ink:#fbf8ef;--paper:#fbf8ef;--blue:#2a2f7a;--acc:#ff5a36;--ok:#1a9a5c;--mut:#a9acd6;--grid:#dfe7f2}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.4 Rubik,system-ui,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);min-height:100vh}
+.scr{display:none;padding:12px 14px 80px;max-width:560px;margin:0 auto}.scr.on{display:block}
+h1{font:900 32px/1.05 Rubik,system-ui,sans-serif;margin:8px 0 16px}h1 em{font-style:normal;color:var(--acc)}
+.hand{font-family:Caveat,cursive;font-weight:700}
+.btn{font:700 18px/1.15 Rubik,system-ui,sans-serif;border:0;border-radius:14px;padding:15px 18px;min-height:52px;background:#ffffff1c;color:var(--ink);cursor:pointer;width:100%}
+.btn.main{background:var(--acc);color:#fff}.btn:disabled{opacity:.4}
+input,textarea{font:600 19px Rubik,system-ui,sans-serif;width:100%;padding:13px 14px;border-radius:10px;border:2px solid #c9d3e6;background:#fff;color:var(--blue)}input:focus,textarea:focus{outline:none;border-color:var(--blue)}
+.paper{background:var(--paper);color:var(--blue);border-radius:14px;padding:16px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:22px 22px;box-shadow:0 6px 0 #0004}
+.mut{color:var(--mut)}
+#status{position:fixed;top:0;left:0;right:0;background:var(--acc);color:#fff;text-align:center;font-weight:700;font-size:14px;padding:6px;display:none;z-index:9}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:12px}.top i{width:18px;height:18px;border-radius:50%;border:3px solid #fff;flex:none}
+.top b{font:900 19px/1.1 Rubik,system-ui,sans-serif;flex:1}.top span{color:var(--mut);font-size:14px;text-align:right}
+.big{font:900 24px/1.2 Rubik,system-ui,sans-serif;margin:6px 0 14px;text-wrap:balance}
+.q{font:900 22px/1.25 Rubik,system-ui,sans-serif;margin:4px 0 14px;text-wrap:balance}.q u{text-decoration:none;border-bottom:3px solid var(--acc);display:inline-block;min-width:3em}
+.lbl{font-size:14px;color:var(--mut);margin:4px 0 8px;font-weight:700}
+.err{background:#b8401f;border-radius:12px;padding:12px 14px;font-weight:700;margin:10px 0}
+.ok{background:#1a9a5c;border-radius:12px;padding:14px;font-weight:700;margin:10px 0}
+.opts{display:grid;gap:10px}.opts .btn{text-align:left;background:#fff;color:var(--blue)}.opts .btn b{color:var(--acc);margin-right:10px}
+.opts .btn.mine{background:#ffffff22;color:var(--mut)}.opts .btn.pick{box-shadow:0 0 0 4px var(--acc)}
+.cats{display:grid;gap:10px}
+.tm{font-weight:900;color:var(--acc)}
+.sc{display:grid;gap:6px;margin-top:20px}.sc div{display:flex;align-items:center;gap:10px;background:#ffffff12;border-radius:10px;padding:8px 12px;font-size:15px}.sc i{width:12px;height:12px;border-radius:50%;flex:none}.sc span{flex:1}
+.pad{display:grid;place-items:center;align-content:center;gap:8px;text-align:center;width:100%;min-height:min(46vh,380px);border:0;border-radius:24px;font:900 30px/1.15 Rubik,system-ui,sans-serif;color:#fff;background:var(--acc);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:pointer;position:relative;padding:16px}
+.pad small{font:500 16px/1.3 Rubik,system-ui,sans-serif}.pad.on{background:#1a9a5c}.pad.dim{background:#ffffff1c}
+.knob{position:absolute;width:56px;height:56px;margin:-28px;border-radius:50%;background:#fff;left:50%;top:50%;box-shadow:0 3px 10px #0006;pointer-events:none}
+.bar{height:26px;border-radius:13px;background:#ffffff1c;overflow:hidden;margin:12px 0}.bar i{display:block;height:100%;width:0;background:#1a9a5c;border-radius:13px}
+input[type=range]{padding:0;height:44px;accent-color:var(--acc);background:none;border:0}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="status"></div>
+
+<section id="join" class="scr on">
+  <h1>Utrka <em>autića</em></h1>
+  <div class="paper" style="display:grid;gap:12px">
+    <label class="hand" for="nm" style="font-size:26px">Tvoje ime</label>
+    <input id="nm" maxlength="14" autocomplete="nickname" placeholder="npr. Ana">
+    <label class="hand" for="cd" style="font-size:26px">Kod igre s TV-a</label>
+    <input id="cd" maxlength="5" autocapitalize="characters" placeholder="ABCDE" style="text-transform:uppercase;letter-spacing:.2em">
+  </div>
+  <p class="mut" id="jmsg">Skeniraj QR kod na TV-u ili upiši kod.</p>
+  <button class="btn main" id="bJoin">Uđi u igru</button>
+</section>
+
+<section id="game" class="scr">
+  <div class="top"><i id="gDot"></i><b id="gName"></b><span id="gSc"></span></div>
+  <div id="gBody"></div>
+  <div class="sc" id="gSc2"></div>
+</section>
+
+<script src="peerjs.min.js"></script>
+<script>window.Peer||document.write('<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"><\/script>')</script>
+<script src="daljinski-mob.js"></script>
+<script src="senzori.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const LS={get(k,d){try{return localStorage.getItem(k)??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let pid="";try{pid=sessionStorage.getItem("aut_pid")||""}catch(e){}
+if(!pid){pid="p"+Math.random().toString(36).slice(2,10)+Date.now().toString(36);try{sessionStorage.setItem("aut_pid",pid)}catch(e){}}
+const q=new URLSearchParams(location.search);
+$("#nm").value=LS.get("dgs_name","");$("#cd").value=(q.get("c")||"").toUpperCase();
+function show(id){if(!$("#"+id).classList.contains("on")){document.querySelectorAll(".scr").forEach(s=>s.classList.toggle("on",s.id===id));scrollTo(0,0)}}
+function status(t){const s=$("#status");s.textContent=t||"";s.style.display=t?"block":"none"}
+let wl=null;async function wake(){try{wl=await navigator.wakeLock?.request("screen")}catch(e){}}
+const buzz=(n=30)=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
+const bod=n=>{n=Math.abs(n||0);const a=n%10,b=n%100;return n+(a===1&&b!==11?" bod":a>=2&&a<=4&&(b<12||b>14)?" boda":" bodova")};
+const blank=(t,fill)=>esc(t).replace("___",fill?`<u>${esc(fill)}</u>`:"<u>&nbsp;</u>");
+
+/* ---------- veza ---------- */
+let peer=null,conn=null,code="",name="",joined=false,retryT=0;
+$("#bJoin").onclick=()=>{name=$("#nm").value.trim().slice(0,14);code=$("#cd").value.trim().toUpperCase();
+  if(!name){$("#jmsg").textContent="Upiši ime.";$("#nm").focus();return}
+  if(code.length<5){$("#jmsg").textContent="Upiši kod od 5 znakova s TV-a.";$("#cd").focus();return}
+  if(!window.Peer){$("#jmsg").textContent="Ne mogu učitati biblioteku za povezivanje — provjeri internet.";return}
+  LS.set("dgs_name",name);joined=true;wake();$("#gName").textContent=name;$("#gBody").innerHTML='<p class="big">Spajam se na TV…</p>';show("game");connect()};
+function connect(){clearTimeout(retryT);
+  const go=()=>{try{conn&&conn.close()}catch(e){}conn=peer.connect("aut-"+code,{reliable:true});const c=conn;let opened=false;
+    c.on("open",()=>{opened=true;status("");c.send({t:"hello",pid,name})});c.on("data",d=>{if(c===conn)onState(d)});
+    c.on("close",()=>{if(c===conn)lost()});c.on("error",()=>{if(c===conn)lost()});setTimeout(()=>{if(!opened&&c===conn)lost()},8000)};
+  if(peer&&!peer.destroyed&&peer.open)go();
+  else{try{peer&&peer.destroy()}catch(e){}peer=new Peer({debug:0});peer.on("open",go);
+    peer.on("error",e=>{if(e.type==="peer-unavailable"){status("TV s kodom "+code+" nije pronađen. Provjeri kod.");retryT=setTimeout(connect,4000)}else lost()});
+    peer.on("disconnected",()=>{try{peer.reconnect()}catch(e){}})}}
+function lost(){if(!joined)return;status("Veza prekinuta — spajam ponovno…");clearTimeout(retryT);retryT=setTimeout(connect,2000)}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&joined){wake();if(!conn||!conn.open)connect()}});
+const tx=m=>{try{conn&&conn.open&&conn.send(m)}catch(e){}};
+
+/* ---------- stanja s TV-a ---------- */
+let S=null,mode="",tmT=0,endAt=0,draft="",editing=false,local={};
+function onState(d){if(!d||typeof d!=="object")return;if(d.t==="full"){joined=false;$("#gBody").innerHTML=`<p class="big">${esc(d.msg)}</p>`;return}S=d;render()}
+function timer(){clearInterval(tmT);endAt=Date.now()+S.left;const t=()=>{const el=$("#tmr");if(!el)return;el.textContent=Math.max(0,Math.ceil((endAt-Date.now())/1000))+" s"};t();tmT=setInterval(t,250)}
+const KIND="motion",TOUCH=true;let lv=0,busy=false;
+function live(fn,ms=33){clearInterval(lv);lv=fn?setInterval(fn,ms):0}
+function gate(){return`<button class="btn main" id="bSens" style="min-height:76px;font-size:21px" ${busy?"disabled":""}>${busy?"Uključujem…":"Uključi senzor pokreta"}</button><p class="mut">Mobitel će možda pitati za dopuštenje. Odaberi „Dopusti”.</p>${SENZ.err?`<div class="err">${esc(SENZ.err)}</div>`:""}${TOUCH?`<button class="btn" id="bTouch">Igraj dodirom, bez senzora</button>`:""}`}
+function wireGate(){const a=$("#bSens"),b=$("#bTouch");if(a)a.onclick=async()=>{busy=true;const p=SENZ[KIND]();render();await p;busy=false;mode="";render()};if(b)b.onclick=()=>{SENZ.ac();SENZ.state="touch";mode="";render()}}
+let sentS="";
+function render(){const d=S;if(!d)return;const B=$("#gBody"),me=d.players[d.me]||{};
+  $("#gDot").style.background=me.color||"#fff";$("#gName").textContent=me.name||name;
+  $("#gSc").textContent=d.t==="lobby"?"":`${bod(me.score)} · krug ${d.round}`;
+  if(SENZ.state&&d.sens!==SENZ.state)tx({t:"sens",v:SENZ.state});
+  const board=[...d.players].sort((a,b)=>b.score-a.score).map(p=>`<div><i style="background:${p.color}"></i><span>${esc(p.name)}</span><b>${p.score}</b></div>`).join("");
+  $("#gSc2").innerHTML=d.t==="end"||d.t==="rev"||(d.up!=null&&d.up!==d.me&&d.t!=="lobby")?board:"";
+  if(d.t==="lobby"){live(null);mode="lobby";B.innerHTML=(SENZ.state?`<div class="ok">${SENZ.state==="touch"?"Igraš dodirom. Sve spremno!":"Uključeno. Sve spremno!"}</div>`:gate())+`<p class="big" style="margin-top:18px">Čekamo da domaćin pokrene igru…</p><p class="mut">Mobitel je volan. Gas je automatski, a ti skrećeš nagibom i dodirom uključuješ turbo. Savjet: isključi automatsko okretanje zaslona.</p>
+    <div class="sc">${d.players.map(p=>`<div><i style="background:${p.color}"></i><span>${esc(p.name)}</span></div>`).join("")}</div>`;wireGate();return}
+  if(d.t==="end"){live(null);mode="end";const b=[...d.players].sort((a,b)=>b.score-a.score),mine=(d.aw||[]).filter(a=>a.who.includes(me.name));
+    B.innerHTML=`<p class="big">Pobjeda: ${esc(b[0].name)}!</p>${mine.length?`<div class="ok">Tvoje nagrade: ${mine.map(a=>esc(a.t)).join(", ")}</div>`:""}<p class="mut">Nova igra kreće s TV-a.</p>`;return}
+  if(!SENZ.state){live(null);mode="gate";B.innerHTML=`<p class="big">Još samo ovo…</p>`+gate();wireGate();return}
+  play(d,B,me)}
+let nz=0,tch=0;
+/* neutralan položaj: portret 0, položeno ±90 */
+function neutral(){const u=SENZ.up,o=(screen.orientation&&screen.orientation.angle)||window.orientation||0;if(o===90)nz=90;else if(o===270||o===-90)nz=-90;else if(Math.abs(u[0])>.55&&Math.abs(u[0])>Math.abs(u[1])*1.3)nz=u[0]>0?90:-90;else nz=0}
+function steer(){if(SENZ.state==="touch")return tch;const u=SENZ.up,l=nz===0?-u[0]:nz===90?u[1]:-u[1];const v=l/.55;return SENZ.clamp(Math.sign(v)*Math.max(0,Math.abs(v)-.06),-1,1)}
+function play(d,B,me){if(d.oil)buzz([60,30,60,30,60]);const m=d.t+d.round+(d.fin&&d.t==="go"?"f":"");if(d.t==="ready")neutral();
+  if(m===mode){const t=$("#tn");if(t){t.textContent=d.tur?"Turbo ×"+d.tur:"Nema više turba";$("#pad").classList.toggle("dim",!d.tur)}return}mode=m;live(null);
+  if(!d.inR){B.innerHTML='<p class="big">Upadaš u sljedećoj utrci.</p>';return}
+  if(d.t==="ready"){tch=0;B.innerHTML=`<p class="big">Pripremi se!</p><p class="mut">${SENZ.state==="touch"?"Skreći držeći lijevi ili desni gumb.":"Drži mobitel kao volan, uspravno ili položeno, i okreći ga lijevo-desno."} Gas je automatski.</p><p class="big" style="color:${me.color}">Tvoj autić je ove boje.</p>`;return}
+  if(d.t==="go"&&!d.fin){neutral();buzz(100);const tb=`<button class="pad ${d.tur?"":"dim"}" id="pad" style="${SENZ.state==="touch"?"min-height:110px":""}"><span id="tn">Turbo ×${d.tur}</span></button>`;
+    B.innerHTML=SENZ.state==="touch"?tb+`<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px"><button class="pad dim" data-s="-1">◀</button><button class="pad dim" data-s="1">▶</button></div>`:`<div class="bar" style="position:relative"><i id="kn" style="position:absolute;width:26px;left:50%;margin-left:-13px;background:${me.color}"></i></div>`+tb;
+    $("#pad").onpointerdown=e=>{e.preventDefault();tx({t:"tu"});buzz(60)};
+    B.querySelectorAll("[data-s]").forEach(b=>{b.onpointerdown=e=>{e.preventDefault();tch=+b.dataset.s};b.onpointerup=b.onpointercancel=b.onpointerleave=()=>{tch=0}});
+    live(()=>{const v=steer(),k=$("#kn");tx({t:"i",x:+v.toFixed(3)});if(k)k.style.left=50+v*44+"%"});return}
+  if(d.t==="go"){buzz([80,60,80]);B.innerHTML=`<p class="big">${d.fin}. mjesto! 🏁</p><p class="mut">Čekamo ostale…</p>`;return}
+  B.innerHTML=`<p class="big">${d.fin}. mjesto</p><div class="ok">+${bod(d.gain)}</div>`}
+
+if(q.get("c")&&$("#nm").value)$("#bJoin").focus();
+}
+</script>
+</body>
+</html>
